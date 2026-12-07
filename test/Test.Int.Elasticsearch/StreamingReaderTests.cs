@@ -25,7 +25,7 @@ public class StreamingReaderTests {
       var factory = new CountingFactory(context.RowCapacity);
       IRead reader = new ElasticReader(context, context.InputFields.Where(f => !f.System).ToArray(), transport, factory, ReadFrom.Input);
       using var cancellation = new CancellationTokenSource();
-      await using (var iterator = reader.ReadStreamAsync().GetAsyncEnumerator(cancellation.Token)) {
+      await using (var iterator = reader.ReadAsync().GetAsyncEnumerator(cancellation.Token)) {
          Assert.AreEqual(0, invoker.Searches);
          Assert.IsTrue(await iterator.MoveNextAsync());
          Assert.AreEqual(1, invoker.Searches);
@@ -51,7 +51,7 @@ public class StreamingReaderTests {
       var transport = new DistributedTransport(new TransportConfiguration(new SingleNodePool(new Uri("http://localhost:9200")), invoker));
       var factory = new CountingFactory(context.RowCapacity);
       var reader = new ElasticReader(context, context.InputFields.Where(f => !f.System).ToArray(), transport, factory, ReadFrom.Input);
-      var rows = await reader.ReadStreamAsync().MaterializeAsync();
+      var rows = await reader.ReadAsync().MaterializeAsync();
       var field = context.InputFields.Single(f => f.Name == "Value");
       CollectionAssert.AreEqual(new[] { "1", "2", "3", "4" }, rows.Select(r => (string)r[field]).ToArray());
       Assert.AreEqual(3, invoker.Searches);
@@ -68,12 +68,12 @@ public class StreamingReaderTests {
       var transport = new DistributedTransport(new TransportConfiguration(new SingleNodePool(new Uri("http://localhost:9200")), invoker));
       var factory = new CountingFactory(context.RowCapacity);
       var reader = new ElasticQueryReader(context, transport, factory);
-      await using (var iterator = reader.ReadStreamAsync().GetAsyncEnumerator()) {
+      await using (var iterator = reader.ReadAsync().GetAsyncEnumerator()) {
          Assert.IsTrue(await iterator.MoveNextAsync());
          Assert.AreEqual(1, factory.Created);
       }
       var expected = reader.Read().ToArray();
-      var actual = await reader.ReadStreamAsync().MaterializeAsync();
+      var actual = await reader.ReadAsync().MaterializeAsync();
       Assert.AreEqual(1000, actual.Count);
       for (var i = 0; i < expected.Length; i++)
          foreach (var field in context.InputFields.Where(f => !f.System)) Assert.AreEqual(expected[i][field], actual[i][field]);

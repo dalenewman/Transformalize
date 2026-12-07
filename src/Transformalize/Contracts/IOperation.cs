@@ -17,6 +17,7 @@
 #endregion
 using System;
 using System.Collections.Generic;
+using System.Threading;
 
 namespace Transformalize.Contracts {
 
@@ -59,6 +60,9 @@ namespace Transformalize.Contracts {
         /// <param name="rows"></param>
         /// <returns></returns>
         IEnumerable<IRow> Operate(IEnumerable<IRow> rows);
+
+        /// <summary>Processes an asynchronous sequence of rows.</summary>
+        IAsyncEnumerable<IRow> OperateAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default);
 
         /// <summary>
         /// registers short-hand signature

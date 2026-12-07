@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0-preview.1]
+
+### Changed
+
+- `ReadAsync`, `WriteAsync`, `OperateAsync`, and `ExecuteAsync` use the streaming row pipeline on the standard interfaces. `ReadAsync` returns `IAsyncEnumerable<IRow>` and starts reading on enumeration. `ExecuteAsync` now runs the streaming pipeline with its existing cancellation and failure behavior.
+- Aligned the core, providers, transforms, loggers, Autofac packages, and CLI at `2.0.0-preview.1`. See the [2.0 async migration guide](docs/async-streaming-migration.md) for application and plug-in changes.
+
+### Removed
+
+- Removed the parallel `*StreamAsync` entry points, the six streaming-only interfaces, and their implicit buffering and Autofac adapters. Custom sequence operations must implement `OperateAsync` or explicitly materialize their input there.
+- Removed the unused legacy `ReadKeysAsync`, `MatchAsync`, and `IRunTimeRun.RunAsync` contracts.
+- Removed the legacy Oracle provider project and its bundled driver.
+- Removed `<schedule>` from arrangement configuration. Delete any `<schedule>` elements from existing arrangements and use cron or another external scheduler to run `tfl` periodically.
+
 ## [1.5.5] - 2026-10-22
 
 ### Added
@@ -74,7 +88,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Streaming fallbacks now log at **warning** level naming the offending type, instead of debug, so a third-party component that buffers the whole input cannot do so silently.
 - Sync/streaming parity and regression coverage for lifecycle, ordering, bounded demand, early termination, cancellation, failures, sequence expansion/finalization, Jint state, and ADO resource cleanup.
 - `NorthWindIntegrationMySqlAsync`, the streaming counterpart to the existing MySQL Northwind integration test, so MySQL now covers both execution paths like SQLite, SQL Server, and PostgreSQL.
-- [Streaming migration guide](docs/async-streaming-migration.md), including the OrchardCore.Transformalize follow-up, materialization boundaries, and partial-commit behavior.
+- [Streaming migration guide](docs/async-streaming-migration.md#historical-150-migration-guide), including the OrchardCore.Transformalize follow-up, materialization boundaries, and partial-commit behavior.
 
 ### Changed
 

@@ -75,15 +75,11 @@ namespace Transformalize.Transforms {
             return _filterType == FilterType.Include ? rows.Where(row => _filter(row)) : rows.Where(row => !_filter(row));
         }
 
-        public override async global::System.Collections.Generic.IAsyncEnumerable<IRow> OperateStreamAsync(
+        public override async global::System.Collections.Generic.IAsyncEnumerable<IRow> OperateAsync(
            global::System.Collections.Generic.IAsyncEnumerable<IRow> rows,
            [global::System.Runtime.CompilerServices.EnumeratorCancellation] global::System.Threading.CancellationToken token = default) {
            token.ThrowIfCancellationRequested();
-           // A further-derived sequence override still needs the conservative adapter.
-           if (GetType().GetMethod(nameof(Operate), new[] { typeof(IEnumerable<IRow>) }).DeclaringType != typeof(FilterTransform)) {
-              await foreach (var row in base.OperateStreamAsync(rows, token).ConfigureAwait(false)) yield return row;
-              yield break;
-           }
+           RequireAsyncSequenceOverride(typeof(FilterTransform));
            var include = _filterType == FilterType.Include;
            await foreach (var row in rows.WithCancellation(token).ConfigureAwait(false)) {
               token.ThrowIfCancellationRequested();

@@ -108,7 +108,7 @@ namespace Test.Integration.Core {
          using (var outer = new ConfigurationContainer().CreateScope(ColorsCsvToElasticXml, logger)) {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new CsvHelperProviderModule(), new ElasticsearchModule()).CreateScope(process, logger)) {
-               await inner.Resolve<IProcessController>().ExecuteStreamAsync();
+               await inner.Resolve<IProcessController>().ExecuteAsync();
                if (expectedInserts.HasValue) {
                   Assert.AreEqual(expectedInserts.Value, process.Entities.First().Inserts);
                }
@@ -132,7 +132,7 @@ namespace Test.Integration.Core {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new SqliteModule(), new JintTransformModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
             }
          }
 
@@ -140,7 +140,7 @@ namespace Test.Integration.Core {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new SqliteModule(), new ElasticsearchModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
             }
          }
 
@@ -154,7 +154,7 @@ namespace Test.Integration.Core {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new SqliteModule(), new ElasticsearchModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
             }
          }
 
@@ -175,7 +175,7 @@ namespace Test.Integration.Core {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new SqliteModule(), new JintTransformModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
             }
          }
 
@@ -192,7 +192,7 @@ namespace Test.Integration.Core {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new SqliteModule(), new ElasticsearchModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
             }
          }
 
@@ -231,7 +231,7 @@ namespace Test.Integration.Core {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new SqliteModule(), new JintTransformModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
             }
          }
 
@@ -247,7 +247,7 @@ namespace Test.Integration.Core {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new SqliteModule(), new ElasticsearchModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
             }
          }
 
@@ -369,7 +369,7 @@ namespace Test.Integration.Core {
 
          var reader = new ElasticReader(context, new[] { code, total }, client, new RowFactory(2, false, false), ReadFrom.Input);
 
-         var rows = (await reader.ReadStreamAsync().MaterializeAsync()).ToArray();
+         var rows = (await reader.ReadAsync().MaterializeAsync()).ToArray();
          Assert.AreEqual(865, rows.Length);
 
       }
@@ -408,7 +408,7 @@ namespace Test.Integration.Core {
 
          var reader = new ElasticReader(context, new[] { code, total }, client, new RowFactory(2, false, false), ReadFrom.Input);
 
-         var rows = (await reader.ReadStreamAsync().MaterializeAsync()).ToArray();
+         var rows = (await reader.ReadAsync().MaterializeAsync()).ToArray();
          Assert.AreEqual(20, rows.Length);
 
       }

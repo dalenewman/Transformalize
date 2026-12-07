@@ -68,7 +68,7 @@ namespace Test {
             }
             using (var inner = new Container(new MySqlModule(), new JintTransformModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
             }
          }
 
@@ -83,7 +83,7 @@ namespace Test {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new MySqlModule(), new JintTransformModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
             }
          }
 
@@ -103,7 +103,7 @@ namespace Test {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new MySqlModule(), new JintTransformModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
             }
          }
 
@@ -125,7 +125,7 @@ namespace Test {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new MySqlModule(), new JintTransformModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
             }
          }
 

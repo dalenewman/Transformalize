@@ -13,9 +13,9 @@
     <PackageTags>etl,ado,transformalize</PackageTags>
     <NeutralLanguage>en-US</NeutralLanguage>
     <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
-    <Version>1.5.4</Version>
-    <FileVersion>1.5.4</FileVersion>
-    <AssemblyVersion>1.5.4</AssemblyVersion>
+    <Version>2.0.0-preview.1</Version>
+    <FileVersion>2.0.0.0</FileVersion>
+    <AssemblyVersion>2.0.0.0</AssemblyVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Dapper" Version="2.1.72" />

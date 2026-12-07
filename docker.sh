@@ -2,28 +2,23 @@
 
 # docker buildx create --driver=docker-container --name=container
 
-version="1.5.0"
+version="2.0.0-preview.1"
 build="mcr.microsoft.com/dotnet/sdk:10.0"
 base="mcr.microsoft.com/dotnet/runtime:10.0"
 name="transformalize.cli"
 
-# docker build -f "./src/CLI/Dockerfile" \
-#   --force-rm \
-#   -t dalenewman/$name:$version \
-#   -t dalenewman/$name:latest \
-#   --build-arg BASE_IMAGE=$base \
-#   --build-arg BUILD_IMAGE=$build \
-#   "."
-
-# docker push dalenewman/$name:$version
-# docker push dalenewman/$name:latest
+regular_tags=(-t "dalenewman/$name:$version")
+alpine_tags=(-t "dalenewman/$name:$version-alpine")
+if [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  regular_tags+=(-t "dalenewman/$name:latest")
+  alpine_tags+=(-t "dalenewman/$name:latest-alpine")
+fi
 
 docker buildx build --builder=container \
   --platform=linux/amd64,linux/arm64 \
   -f "./src/CLI/Dockerfile" \
   --force-rm \
-  -t dalenewman/$name:$version \
-  -t dalenewman/$name:latest \
+  "${regular_tags[@]}" \
   --build-arg BASE_IMAGE=$base \
   --build-arg BUILD_IMAGE=$build \
   --push .
@@ -31,23 +26,11 @@ docker buildx build --builder=container \
 build="mcr.microsoft.com/dotnet/sdk:10.0-alpine"
 base="mcr.microsoft.com/dotnet/runtime:10.0-alpine"
 
-# docker build -f "./src/CLI/Dockerfile" \
-#   --force-rm \
-#   -t dalenewman/$name:$version-alpine \
-#   -t dalenewman/$name:$latest-alpine
-#   --build-arg BASE_IMAGE=$base \
-#   --build-arg BUILD_IMAGE=$build \
-#   "."
-
-# docker push dalenewman/$name:$version-alpine
-# docker push dalenewman/$name:latest-alpine
-
 docker buildx build --builder=container \
   --platform=linux/amd64,linux/arm64 \
   -f "./src/CLI/Dockerfile" \
   --force-rm \
-  -t dalenewman/$name:$version-alpine \
-  -t dalenewman/$name:latest-alpine \
+  "${alpine_tags[@]}" \
   --build-arg BASE_IMAGE=$base \
   --build-arg BUILD_IMAGE=$build \
   --push .

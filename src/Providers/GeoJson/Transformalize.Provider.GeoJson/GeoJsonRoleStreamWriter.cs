@@ -26,7 +26,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 namespace Transformalize.Providers.GeoJson {
-   public class GeoJsonRoleStreamWriter : IWriteStream, IWrite {
+   public class GeoJsonRoleStreamWriter : IWrite {
       private readonly Stream _stream;
       private readonly OutputContext _context;
       private readonly GeoJsonRoleMap _map;
@@ -51,21 +51,8 @@ namespace Transformalize.Providers.GeoJson {
          }
       }
 
-      public async Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) {
-         var options = new JsonWriterOptions { Indented = false, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-         var jw = new Utf8JsonWriter(_stream, options);
-         WriteCollectionStart(jw);
-         foreach (var row in rows) {
-            token.ThrowIfCancellationRequested();
-            WriteFeature(jw, row);
-            _context.Entity.Inserts++;
-            jw.Flush();
-         }
-         WriteCollectionEnd(jw);
-         await jw.FlushAsync(token).ConfigureAwait(false);
-      }
 
-      public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+      public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
          var options = new JsonWriterOptions { Indented = false, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
          var jw = new Utf8JsonWriter(_stream, options);
          WriteCollectionStart(jw);

@@ -3,6 +3,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Security;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Autofac;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -179,7 +180,7 @@ namespace Test.Integration {
                var process = outer.Resolve<Process>();
                using (var inner = new Container(new BogusModule(), new JsonProviderModule()).CreateScope(process, logger)) {
                   var controller = inner.Resolve<IProcessController>();
-                  await controller.ExecuteStreamAsync();
+                  await controller.ExecuteAsync();
                   Assert.AreEqual((uint)1000, process.Entities.First().Inserts);
                }
             }
@@ -206,7 +207,7 @@ namespace Test.Integration {
                var process = outer.Resolve<Process>();
                using (var inner = new Container(new JsonProviderModule()).CreateScope(process, logger)) {
                   var controller = inner.Resolve<IProcessController>();
-                  await controller.ExecuteStreamAsync();
+                  await controller.ExecuteAsync();
                   var rows = process.Entities.First().Rows.ToArray();
 
                   Assert.AreEqual(10, rows.Length);
@@ -251,7 +252,7 @@ namespace Test.Integration {
                var process = outer.Resolve<Process>();
                using (var inner = new Container(new BogusModule(), new JsonProviderModule()).CreateScope(process, logger)) {
                   var controller = inner.Resolve<IProcessController>();
-                  await controller.ExecuteStreamAsync();
+                  await controller.ExecuteAsync();
                   Assert.AreEqual((uint)1000, process.Entities.First().Inserts);
                }
             }
@@ -278,7 +279,7 @@ namespace Test.Integration {
                var process = outer.Resolve<Process>();
                using (var inner = new Container(new JsonProviderModule()).CreateScope(process, logger)) {
                   var controller = inner.Resolve<IProcessController>();
-                  await controller.ExecuteStreamAsync();
+                  await controller.ExecuteAsync();
                   var rows = process.Entities.First().Rows.ToArray();
 
                   Assert.AreEqual(10, rows.Length);
@@ -289,6 +290,48 @@ namespace Test.Integration {
             if (File.Exists(file)) {
                File.Delete(file);
             }
+         }
+      }
+
+      [TestMethod]
+      [DataRow("json", false)]
+      [DataRow("json", true)]
+      [DataRow("jsonl", false)]
+      [DataRow("jsonl", true)]
+      public async Task FileOutputReplacesDestinationOnlyAfterSuccessfulRead(string extension, bool missingInput) {
+         var directory = Directory.CreateTempSubdirectory("tfl-json-").FullName;
+         try {
+            var output = Path.Combine(directory, $"output.{extension}");
+            var input = missingInput ? Path.Combine(directory, $"missing.{extension}") : output;
+            var original = extension == "json" ? """[{"Value":7}]""" : """{"Value":7}""";
+            await File.WriteAllTextAsync(output, original);
+            var xml = $"""
+               <add name='test' mode='init'>
+                 <connections>
+                   <add name='input' provider='json' file='{EscapeXmlAttribute(input)}' />
+                   <add name='output' provider='json' file='{EscapeXmlAttribute(output)}' />
+                 </connections>
+                 <entities><add name='Rows'><fields><add name='Value' type='int' /></fields></add></entities>
+               </add>
+               """;
+
+            var logger = new Transformalize.Logging.NullLogger();
+            using var config = new ConfigurationContainer().CreateScope(xml, logger);
+            using var scope = new Container(new JsonProviderModule()).CreateScope(config.Resolve<Process>(), logger);
+            var controller = scope.Resolve<IProcessController>();
+            if (missingInput) {
+               await Assert.ThrowsExactlyAsync<FileNotFoundException>(() => controller.ExecuteAsync());
+               Assert.AreEqual(original, await File.ReadAllTextAsync(output));
+            } else {
+               await controller.ExecuteAsync();
+               using var document = JsonDocument.Parse(await File.ReadAllTextAsync(output));
+               var row = extension == "json" ? document.RootElement.EnumerateArray().Single() : document.RootElement;
+               Assert.AreEqual(7, row.GetProperty("Value").GetInt32());
+               Assert.AreEqual(1, row.GetProperty("TflKey").GetInt32());
+            }
+            CollectionAssert.AreEqual(new[] { output }, Directory.GetFiles(directory));
+         } finally {
+            Directory.Delete(directory, recursive: true);
          }
       }
 

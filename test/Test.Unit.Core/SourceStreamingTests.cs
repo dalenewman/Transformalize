@@ -20,13 +20,13 @@ public class SourceStreamingTests {
          context.Connection.LinePattern = pattern;
          var factory = new CountingFactory(context.RowCapacity);
          var reader = new FileReader(context, factory);
-         await using (var iterator = reader.ReadStreamAsync().GetAsyncEnumerator()) {
+         await using (var iterator = reader.ReadAsync().GetAsyncEnumerator()) {
             Assert.IsTrue(await iterator.MoveNextAsync());
             Assert.AreEqual(1, factory.Created);
          }
          var field = context.InputFields.Single(f => f.Name == "Value");
          var expected = reader.Read().Select(r => (string)r[field]).ToArray();
-         var actual = (await reader.ReadStreamAsync().MaterializeAsync()).Select(r => (string)r[field]).ToArray();
+         var actual = (await reader.ReadAsync().MaterializeAsync()).Select(r => (string)r[field]).ToArray();
          CollectionAssert.AreEqual(expected, actual);
       } finally { File.Delete(path); }
    }
@@ -44,7 +44,7 @@ public class SourceStreamingTests {
       var reader = new ConsoleCommandReader(context, factory);
       using var token = new CancellationTokenSource(TimeSpan.FromSeconds(10));
       System.Diagnostics.Process? child = null;
-      await using (var iterator = reader.ReadStreamAsync().GetAsyncEnumerator(token.Token)) {
+      await using (var iterator = reader.ReadAsync().GetAsyncEnumerator(token.Token)) {
          Assert.IsTrue(await iterator.MoveNextAsync());
          child = System.Diagnostics.Process.GetProcessById(int.Parse((string)iterator.Current[context.InputFields.Single(f => f.Name == "Value")]));
          Assert.IsFalse(child.HasExited);

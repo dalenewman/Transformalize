@@ -154,9 +154,7 @@ namespace Transformalize.Providers.Solr {
         }
         public Task StartAsync(CancellationToken token = default) { Start(); return Task.CompletedTask; }
         public Task EndAsync(CancellationToken token = default) { End(); return Task.CompletedTask; }
-        public Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) { Write(rows); return Task.CompletedTask; }
+        public Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) => throw new NotImplementedException();
         public Task DeleteAsync(CancellationToken token = default) { Delete(); return Task.CompletedTask; }
-        public Task<IEnumerable<IRow>> ReadKeysAsync(CancellationToken token = default) { return Task.FromResult(ReadKeys()); }
-        public Task<IEnumerable<IRow>> MatchAsync(IEnumerable<IRow> rows, CancellationToken token = default) { return Task.FromResult(Match(rows)); }
     }
 }

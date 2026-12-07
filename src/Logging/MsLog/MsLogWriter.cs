@@ -26,7 +26,7 @@ using Transformalize.Context;
 using Transformalize.Contracts;
 
 namespace Transformalize.Logging.MsLog {
-    public class MsLogWriter : IWriteStream, IWrite, IDisposable {
+    public class MsLogWriter : IWrite, IDisposable {
 
         private readonly ILogger _logger;
         private readonly IField _level;
@@ -96,12 +96,8 @@ namespace Transformalize.Logging.MsLog {
             }
         }
 
-        public Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) {
-            Write(rows);
-            return Task.CompletedTask;
-        }
 
-        public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+        public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
             await foreach (var row in rows.WithCancellation(token).ConfigureAwait(false)) {
                 token.ThrowIfCancellationRequested();
                 var message = row[_message]?.ToString() ?? string.Empty;

@@ -95,7 +95,7 @@ namespace Test {
             using (var inner = new Container(new ExcelModule()).CreateScope(process, logger)) {
 
                var controller = inner.Resolve<IProcessController>();
-               if (streaming) await controller.ExecuteStreamAsync(); else controller.Execute();
+               if (streaming) await controller.ExecuteAsync(); else controller.Execute();
                var rows = process.Entities.First().Rows;
 
                Assert.AreEqual(10, rows.Count);

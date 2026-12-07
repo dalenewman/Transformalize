@@ -24,7 +24,7 @@ public class StreamingReaderTests {
       using var source = new ObservedStream(Encoding.UTF8.GetBytes(string.Join("\n", Enumerable.Range(1, 10000))));
       IRead reader = new CsvHelperStreamReader(context, new StreamReader(source), factory);
       using var cancellation = new CancellationTokenSource();
-      await using (var iterator = reader.ReadStreamAsync().GetAsyncEnumerator(cancellation.Token)) {
+      await using (var iterator = reader.ReadAsync().GetAsyncEnumerator(cancellation.Token)) {
          Assert.AreEqual(0, source.BytesRead);
          Assert.IsTrue(await iterator.MoveNextAsync());
          Assert.AreEqual(1, iterator.Current[context.InputFields.Single(f => f.Name == "Value")]);
@@ -44,7 +44,7 @@ public class StreamingReaderTests {
       var factory = new CountingFactory(context.RowCapacity);
       const string csv = "first\n\"second, with\nnewline\"\nthird";
       var expected = new CsvHelperStreamReader(context, new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes(csv))), factory).Read().Single();
-      var actual = (await new CsvHelperStreamReader(context, new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes(csv))), factory).ReadStreamAsync().MaterializeAsync()).Single();
+      var actual = (await new CsvHelperStreamReader(context, new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes(csv))), factory).ReadAsync().MaterializeAsync()).Single();
       var field = context.InputFields.Single(f => f.Name == "Value");
       Assert.AreEqual(expected[field], actual[field]);
       Assert.AreEqual("second, with\nnewline", actual[field]);

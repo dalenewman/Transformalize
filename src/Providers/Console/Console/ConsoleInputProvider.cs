@@ -24,7 +24,7 @@ using Transformalize.Configuration;
 using Transformalize.Contracts;
 
 namespace Transformalize.Providers.Console {
-    public class ConsoleInputProvider : IReadStream, IInputProvider {
+    public class ConsoleInputProvider : IInputProvider {
         private readonly IRead _reader;
 
         public ConsoleInputProvider(IRead reader) {
@@ -51,12 +51,9 @@ namespace Transformalize.Providers.Console {
             return Task.FromResult(GetSchema(entity));
         }
 
-      public IAsyncEnumerable<IRow> ReadStreamAsync(CancellationToken token = default) {
-         return _reader.ReadStreamAsync(token);
+      public IAsyncEnumerable<IRow> ReadAsync(CancellationToken token = default) {
+         return _reader.ReadAsync(token);
       }
 
-        public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-            return _reader.ReadAsync(token);
-        }
     }
 }

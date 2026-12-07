@@ -151,7 +151,7 @@ namespace Transformalize.Transforms.Jint {
          }
       }
 
-      public override async IAsyncEnumerable<IRow> OperateStreamAsync(IAsyncEnumerable<IRow> rows, [EnumeratorCancellation] CancellationToken token = default) {
+      public override async IAsyncEnumerable<IRow> OperateAsync(IAsyncEnumerable<IRow> rows, [EnumeratorCancellation] CancellationToken token = default) {
 
          token.ThrowIfCancellationRequested();
          if (!Run) {

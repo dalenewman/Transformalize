@@ -78,15 +78,11 @@ namespace Transformalize.Transforms {
          }
       }
 
-      public override async global::System.Collections.Generic.IAsyncEnumerable<IRow> OperateStreamAsync(
+      public override async global::System.Collections.Generic.IAsyncEnumerable<IRow> OperateAsync(
          global::System.Collections.Generic.IAsyncEnumerable<IRow> rows,
          [global::System.Runtime.CompilerServices.EnumeratorCancellation] global::System.Threading.CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
-         // A further-derived sequence override still needs the conservative adapter.
-         if (GetType().GetMethod(nameof(Operate), new[] { typeof(IEnumerable<IRow>) }).DeclaringType != typeof(JoinTransform)) {
-            await foreach (var row in base.OperateStreamAsync(rows, token).ConfigureAwait(false)) yield return row;
-            yield break;
-         }
+         RequireAsyncSequenceOverride(typeof(JoinTransform));
          if (Run) {
             await foreach (var row in rows.WithCancellation(token).ConfigureAwait(false)) {
                token.ThrowIfCancellationRequested();

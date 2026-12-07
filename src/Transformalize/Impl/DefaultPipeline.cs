@@ -24,7 +24,7 @@ using Transformalize.Contracts;
 using Transformalize.Extensions;
 
 namespace Transformalize.Impl {
-   public class DefaultPipeline : IStreamingPipeline {
+   public class DefaultPipeline : IPipeline {
 
       private readonly IOutputController _controller;
 
@@ -119,35 +119,32 @@ namespace Transformalize.Impl {
       }
 
       public virtual IEnumerable<IRow> Read() {
+         if (!ShouldRead()) return Enumerable.Empty<IRow>();
+
+         var rows = Reader == null ? InputProvider.Read() : Reader.Read();
+         foreach (var transform in Transforms) rows = transform.Operate(rows);
+         foreach (var validator in Validators) rows = validator.Operate(rows);
+         return rows;
+      }
+
+      private bool ShouldRead() {
          Context.Debug(() => $"Running {Transforms.Count} transforms.");
-         if (Context.Entity.NeedsUpdate(Context)) {
-            if (Context.Process.Mode != "init") {
-               if (Context.Entity.Version != string.Empty) {
-                  var version = Context.Entity.GetVersionField();
-                  if (version.Type == "byte[]") {
-                     var min = Context.Entity.MinVersion == null ? "null" : Utility.BytesToHexViaLookup32((byte[])Context.Entity.MinVersion).TrimStart(new[] { '0' });
-                     var max = Context.Entity.MaxVersion == null ? "null" : Utility.BytesToHexViaLookup32((byte[])Context.Entity.MaxVersion).TrimStart(new[] { '0' });
-                     Context.Info("Change Detected: Input:{0} > Output:{1}", max, min);
-                  } else {
-                     Context.Info("Change Detected: Input:{0} > Output:{1}", Context.Entity.MaxVersion ?? "null", Context.Entity.MinVersion ?? "null");
-                  }
-               }
-            }
-            var data = Reader == null ? InputProvider.Read() : Reader.Read();
-
-            if (Transforms.Any()) {
-               data = Transforms.Aggregate(data, (rows, t) => t.Operate(rows));
-            }
-
-            if (Validators.Any()) {
-               data = Validators.Aggregate(data, (rows, v) => v.Operate(rows));
-            }
-
-            return data;
-
+         if (!Context.Entity.NeedsUpdate(Context)) {
+            Context.Info("Change Detected: No.");
+            return false;
          }
-         Context.Info("Change Detected: No.");
-         return Enumerable.Empty<IRow>();
+
+         if (Context.Process.Mode != "init" && Context.Entity.Version != string.Empty) {
+            var version = Context.Entity.GetVersionField();
+            if (version.Type == "byte[]") {
+               var min = Context.Entity.MinVersion == null ? "null" : Utility.BytesToHexViaLookup32((byte[])Context.Entity.MinVersion).TrimStart('0');
+               var max = Context.Entity.MaxVersion == null ? "null" : Utility.BytesToHexViaLookup32((byte[])Context.Entity.MaxVersion).TrimStart('0');
+               Context.Info("Change Detected: Input:{0} > Output:{1}", max, min);
+            } else {
+               Context.Info("Change Detected: Input:{0} > Output:{1}", Context.Entity.MaxVersion ?? "null", Context.Entity.MinVersion ?? "null");
+            }
+         }
+         return true;
       }
 
       public void Execute() {
@@ -162,105 +159,58 @@ namespace Transformalize.Impl {
          _controller.End();
       }
 
-      public virtual async Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-         Context.Debug(() => $"Running {Transforms.Count} transforms.");
-         if (Context.Entity.NeedsUpdate(Context)) {
-            if (Context.Process.Mode != "init") {
-               if (Context.Entity.Version != string.Empty) {
-                  var version = Context.Entity.GetVersionField();
-                  if (version.Type == "byte[]") {
-                     var min = Context.Entity.MinVersion == null ? "null" : Utility.BytesToHexViaLookup32((byte[])Context.Entity.MinVersion).TrimStart(new[] { '0' });
-                     var max = Context.Entity.MaxVersion == null ? "null" : Utility.BytesToHexViaLookup32((byte[])Context.Entity.MaxVersion).TrimStart(new[] { '0' });
-                     Context.Info("Change Detected: Input:{0} > Output:{1}", max, min);
-                  } else {
-                     Context.Info("Change Detected: Input:{0} > Output:{1}", Context.Entity.MaxVersion ?? "null", Context.Entity.MinVersion ?? "null");
-                  }
-               }
-            }
-            var data = Reader == null ? await InputProvider.ReadAsync(token).ConfigureAwait(false) : await Reader.ReadAsync(token).ConfigureAwait(false);
-
-            if (Transforms.Any()) {
-               data = Transforms.Aggregate(data, (rows, t) => t.Operate(rows));
-            }
-
-            if (Validators.Any()) {
-               data = Validators.Aggregate(data, (rows, v) => v.Operate(rows));
-            }
-
-            return data;
-         }
-         Context.Info("Change Detected: No.");
-         return Enumerable.Empty<IRow>();
-      }
-
-      public virtual async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public virtual async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
-         Context.Debug(() => $"Running {Transforms.Count} transforms.");
-         if (Context.Entity.NeedsUpdate(Context)) {
-            if (Context.Process.Mode != "init") {
-               if (Context.Entity.Version != string.Empty) {
-                  var version = Context.Entity.GetVersionField();
-                  if (version.Type == "byte[]") {
-                     var min = Context.Entity.MinVersion == null ? "null" : Utility.BytesToHexViaLookup32((byte[])Context.Entity.MinVersion).TrimStart(new[] { '0' });
-                     var max = Context.Entity.MaxVersion == null ? "null" : Utility.BytesToHexViaLookup32((byte[])Context.Entity.MaxVersion).TrimStart(new[] { '0' });
-                     Context.Info("Change Detected: Input:{0} > Output:{1}", max, min);
-                  } else {
-                     Context.Info("Change Detected: Input:{0} > Output:{1}", Context.Entity.MaxVersion ?? "null", Context.Entity.MinVersion ?? "null");
-                  }
-               }
-            }
-            var data = Reader == null ? InputProvider.ReadStreamAsync(token) : Reader.ReadStreamAsync(token);
+         if (!ShouldRead()) yield break;
 
-            if (Transforms.Any()) {
-               data = Transforms.Aggregate(data, (rows, t) => t.OperateStreamAsync(rows, token));
+         var rows = Reader == null ? InputProvider.ReadAsync(token) : Reader.ReadAsync(token);
+         // Readers populate facet maps while fetching the first row. Operations can use those
+         // maps during setup, so prime the reader and pass the first row through exactly once.
+         var facetRows = Context.Entity.Filter?.Any(filter => filter.Type == "facet" && !string.IsNullOrEmpty(filter.Map)) == true
+            ? rows.GetAsyncEnumerator(token)
+            : null;
+         try {
+            if (facetRows != null) {
+               var hasRow = await facetRows.MoveNextAsync().ConfigureAwait(false);
+               rows = ReadRemainingAsync(facetRows, hasRow, token);
             }
 
-            if (Validators.Any()) {
-               data = Validators.Aggregate(data, (rows, v) => v.OperateStreamAsync(rows, token));
-            }
+            foreach (var transform in Transforms) rows = transform.OperateAsync(rows, token);
+            foreach (var validator in Validators) rows = validator.OperateAsync(rows, token);
 
-            await foreach (var row in data.WithCancellation(token).ConfigureAwait(false)) {
+            await foreach (var row in rows.WithCancellation(token).ConfigureAwait(false)) {
                token.ThrowIfCancellationRequested();
                yield return row;
             }
-            yield break;
+         } finally {
+            if (facetRows != null) await facetRows.DisposeAsync().ConfigureAwait(false);
          }
-         Context.Info("Change Detected: No.");
-         yield break;
       }
 
-      public virtual async Task ExecuteStreamAsync(CancellationToken token = default) {
-         token.ThrowIfCancellationRequested();
-         await _controller.StartAsync(token).ConfigureAwait(false);
-         if (DeleteHandler != null) {
-            await DeleteHandler.DeleteAsync(token).ConfigureAwait(false);
+      private static async IAsyncEnumerable<IRow> ReadRemainingAsync(IAsyncEnumerator<IRow> rows, bool hasRow,
+         [EnumeratorCancellation] CancellationToken token) {
+         while (hasRow) {
+            token.ThrowIfCancellationRequested();
+            yield return rows.Current;
+            hasRow = await rows.MoveNextAsync().ConfigureAwait(false);
          }
-         if (Writer == null) {
-            if (!(OutputProvider is IWriteStream)) Context.Warn($"Streaming fallback: materializing the whole input for {OutputProvider.GetType().Name}. It does not implement IWriteStream, so memory is not bounded.");
-            await OutputProvider.WriteStreamAsync(ReadStreamAsync(token), token).ConfigureAwait(false);
-         } else {
-            if (!(Writer is IWriteStream)) Context.Warn($"Streaming fallback: materializing the whole input for {Writer.GetType().Name}. It does not implement IWriteStream, so memory is not bounded.");
-            await Writer.WriteStreamAsync(ReadStreamAsync(token), token).ConfigureAwait(false);
-         }
-         token.ThrowIfCancellationRequested();
-         await Updater.UpdateAsync(token).ConfigureAwait(false);
-         await _controller.EndAsync(token).ConfigureAwait(false);
       }
 
       public virtual async Task ExecuteAsync(CancellationToken token = default) {
+         token.ThrowIfCancellationRequested();
          await _controller.StartAsync(token).ConfigureAwait(false);
          if (DeleteHandler != null) {
             await DeleteHandler.DeleteAsync(token).ConfigureAwait(false);
          }
          if (Writer == null) {
-            await OutputProvider.WriteAsync(await ReadAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
+            await OutputProvider.WriteAsync(ReadAsync(token), token).ConfigureAwait(false);
          } else {
-            await Writer.WriteAsync(await ReadAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
+            await Writer.WriteAsync(ReadAsync(token), token).ConfigureAwait(false);
          }
+         token.ThrowIfCancellationRequested();
          await Updater.UpdateAsync(token).ConfigureAwait(false);
          await _controller.EndAsync(token).ConfigureAwait(false);
       }
-
 
       /// <inheritdoc />
       /// <summary>

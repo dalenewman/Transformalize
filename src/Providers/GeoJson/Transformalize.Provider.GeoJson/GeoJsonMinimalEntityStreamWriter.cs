@@ -32,7 +32,7 @@ namespace Transformalize.Providers.GeoJson {
    /// <summary>
    /// Write an entity's output as GeoJson to a stream with an emphasis on a light payload
    /// </summary>
-   public class GeoJsonMinimalEntityStreamWriter : IWriteStream, IWrite {
+   public class GeoJsonMinimalEntityStreamWriter : IWrite {
 
       private readonly Stream _stream;
       private readonly Field _latitudeField;
@@ -84,17 +84,11 @@ namespace Transformalize.Providers.GeoJson {
          }
       }
 
-      public async Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) {
-         var options = new JsonWriterOptions { Indented = false, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-         var jw = new Utf8JsonWriter(_stream, options);
-         WriteCoreSync(jw, rows, token);
-         await jw.FlushAsync(token).ConfigureAwait(false);
-      }
 
-      public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+      public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
          var options = new JsonWriterOptions { Indented = false, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
          var jw = new Utf8JsonWriter(_stream, options);
-         await WriteCoreStreamAsync(jw, rows, token).ConfigureAwait(false);
+         await WriteCoreAsync(jw, rows, token).ConfigureAwait(false);
          await jw.FlushAsync(token).ConfigureAwait(false);
       }
 
@@ -167,16 +161,8 @@ namespace Transformalize.Providers.GeoJson {
          WriteCollectionEnd(jw);
       }
 
-      private void WriteCoreSync(Utf8JsonWriter jw, IEnumerable<IRow> rows, CancellationToken token) {
-         WriteCollectionStart(jw);
-         foreach (var row in rows) {
-            token.ThrowIfCancellationRequested();
-            WriteFeature(jw, row);
-         }
-         WriteCollectionEnd(jw);
-      }
 
-      private async Task WriteCoreStreamAsync(Utf8JsonWriter jw, IAsyncEnumerable<IRow> rows, CancellationToken token) {
+      private async Task WriteCoreAsync(Utf8JsonWriter jw, IAsyncEnumerable<IRow> rows, CancellationToken token) {
          WriteCollectionStart(jw);
          await foreach (var row in rows.WithCancellation(token).ConfigureAwait(false)) {
             token.ThrowIfCancellationRequested();

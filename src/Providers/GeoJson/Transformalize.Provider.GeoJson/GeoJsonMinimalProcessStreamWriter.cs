@@ -29,7 +29,7 @@ namespace Transformalize.Providers.GeoJson {
    /// <summary>
    /// Write a process' output as GeoJson to a stream with an emphasis on a light payload
    /// </summary>
-   public class GeoJsonMinimalProcessStreamWriter : IWriteStream, IWrite {
+   public class GeoJsonMinimalProcessStreamWriter : IWrite {
 
       private readonly Field _latitudeField;
       private readonly Field _longitudeField;
@@ -211,26 +211,8 @@ namespace Transformalize.Providers.GeoJson {
          _jw.WriteEndObject(); //root
       }
 
-      public async Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) {
-         if (Equals(_context.Process.Entities.First(), _context.Entity)) {
-            WriteCollectionStart();
-         }
 
-         foreach (var row in rows) {
-            token.ThrowIfCancellationRequested();
-            WriteFeature(row);
-            _context.Entity.Inserts++;
-            await _jw.FlushAsync(token).ConfigureAwait(false);
-         }
-
-         if (Equals(_context.Process.Entities.Last(), _context.Entity)) {
-            WriteCollectionEnd();
-         }
-
-         await _jw.FlushAsync(token).ConfigureAwait(false);
-      }
-
-      public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+      public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
          // The document spans one call per entity; start and end are still emitted on the first and last.
          if (Equals(_context.Process.Entities.First(), _context.Entity)) {
             WriteCollectionStart();

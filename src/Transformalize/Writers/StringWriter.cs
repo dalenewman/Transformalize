@@ -24,7 +24,7 @@ using Transformalize.Context;
 using Transformalize.Contracts;
 
 namespace Transformalize.Writers {
-    public class StringWriter : IWriteStream, IWrite {
+    public class StringWriter : IWrite {
         private readonly OutputContext _context;
 
         public StringWriter(OutputContext context, StringBuilder builder = null) {
@@ -50,12 +50,8 @@ namespace Transformalize.Writers {
             }
         }
 
-        public Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) {
-            Write(rows);
-            return Task.CompletedTask;
-        }
 
-        public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+        public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
             if (!string.IsNullOrEmpty(_context.Connection.Header)) {
                 Builder.AppendLine(_context.Connection.Header);
             }

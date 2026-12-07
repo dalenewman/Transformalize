@@ -4,14 +4,15 @@
       <TargetFramework>netstandard2.0</TargetFramework>
       <RootNamespace>Transformalize.Providers.OpenXml</RootNamespace>
       <AssemblyName>Transformalize.Provider.OpenXml</AssemblyName>
-      <Version>1.5.0</Version>
-      <FileVersion>1.5.0</FileVersion>
-      <AssemblyVersion>1.5.0</AssemblyVersion>
+      <Version>2.0.0-preview.1</Version>
+      <FileVersion>2.0.0.0</FileVersion>
+      <AssemblyVersion>2.0.0.0</AssemblyVersion>
    </PropertyGroup>
 
    <ItemGroup>
      <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
      <PackageReference Include="Open-Xml-PowerTools" Version="4.4.0" />
+     <PackageReference Include="System.Drawing.Common" Version="4.7.2" />
    </ItemGroup>
 
    <ItemGroup>

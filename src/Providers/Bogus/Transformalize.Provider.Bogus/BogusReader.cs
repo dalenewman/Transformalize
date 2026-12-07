@@ -11,7 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 namespace Transformalize.Providers.Bogus {
-   public class BogusReader : IReadStream, IRead {
+   public class BogusReader : IRead {
 
       private readonly InputContext _context;
       private readonly IRowFactory _rowFactory;
@@ -383,7 +383,7 @@ namespace Transformalize.Providers.Bogus {
       }
 
       /// <summary>Streams rows without a result list. The underlying source API is synchronous.</summary>
-      public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
          using (var rows = Read().GetEnumerator()) {
             while (true) {
@@ -395,6 +395,5 @@ namespace Transformalize.Providers.Bogus {
          await Task.CompletedTask.ConfigureAwait(false);
       }
 
-   public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) { return Task.FromResult(Read()); }
    }
 }

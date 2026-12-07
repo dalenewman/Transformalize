@@ -74,7 +74,7 @@ namespace Test.Unit.SqlServer {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new AdoProviderModule(), new SqlServerModule(), new JintTransformModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
             }
          }
 
@@ -91,7 +91,7 @@ namespace Test.Unit.SqlServer {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new AdoProviderModule(), new SqlServerModule(), new JintTransformModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
             }
          }
 
@@ -114,7 +114,7 @@ namespace Test.Unit.SqlServer {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new AdoProviderModule(), new SqlServerModule(), new JintTransformModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
             }
          }
 
@@ -140,7 +140,7 @@ namespace Test.Unit.SqlServer {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new AdoProviderModule(), new SqlServerModule(), new JintTransformModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
             }
          }
 
@@ -167,7 +167,7 @@ namespace Test.Unit.SqlServer {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new AdoProviderModule(), new SqlServerModule(), new JintTransformModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
             }
          }
 
@@ -194,7 +194,7 @@ namespace Test.Unit.SqlServer {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new AdoProviderModule(), new SqlServerModule(), new JintTransformModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
             }
          }
 

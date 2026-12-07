@@ -699,9 +699,6 @@ namespace Transformalize.Configuration {
       [Cfg(value = "")]
       public string MaxMemory { get; set; }
 
-      [Cfg]
-      public List<Schedule> Schedule { get; set; }
-
       public bool Preserve { get; set; }
 
       [Cfg]

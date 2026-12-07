@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 
 namespace Transformalize.Providers.CsvHelper {
 
-   public class CsvHelperStreamReader : IReadStream, IRead {
+   public class CsvHelperStreamReader : IRead {
 
       private readonly InputContext _context;
       private readonly IRowFactory _rowFactory;
@@ -37,11 +37,11 @@ namespace Transformalize.Providers.CsvHelper {
          return _transforms.Aggregate(PreRead(), (rows, transform) => transform.Operate(rows));
       }
 
-      public IAsyncEnumerable<IRow> ReadStreamAsync(CancellationToken token = default) {
-         return _transforms.Aggregate(PreReadStreamAsync(token), (rows, transform) => transform.OperateStreamAsync(rows, token));
+      public IAsyncEnumerable<IRow> ReadAsync(CancellationToken token = default) {
+         return _transforms.Aggregate(PreReadAsync(token), (rows, transform) => transform.OperateAsync(rows, token));
       }
 
-      private async IAsyncEnumerable<IRow> PreReadStreamAsync([EnumeratorCancellation] CancellationToken token) {
+      private async IAsyncEnumerable<IRow> PreReadAsync([EnumeratorCancellation] CancellationToken token) {
 
          using var ownedReader = _streamReader;
          token.ThrowIfCancellationRequested();
@@ -95,10 +95,6 @@ namespace Transformalize.Providers.CsvHelper {
       }
 
 
-      public async Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-         var rows = await PreReadAsync(token).ConfigureAwait(false);
-         return _transforms.Aggregate((IEnumerable<IRow>)rows, (current, transform) => transform.Operate(current));
-      }
 
       private IEnumerable<IRow> PreRead() {
 
@@ -146,54 +142,6 @@ namespace Transformalize.Providers.CsvHelper {
 
       }
 
-      private async Task<List<IRow>> PreReadAsync(CancellationToken token = default) {
-
-         _context.Debug(() => "Reading file stream asynchronously.");
-
-         var rows = new List<IRow>();
-         var ignoreFirstLines = _context.Connection.Start > 1 ? _context.Connection.Start - 1 : _context.Connection.Start;
-
-         var start = _context.Connection.Start;
-         var end = 0;
-         if (_context.Entity.IsPageRequest()) {
-            start += (_context.Entity.Page * _context.Entity.Size) - _context.Entity.Size;
-            end = start + _context.Entity.Size;
-         }
-
-         var current = _context.Connection.Start;
-         var configuration = CreateConfiguration();
-
-         using (var csv = new CsvReader(_streamReader, configuration)) {
-
-            while (await csv.ReadAsync().ConfigureAwait(false)) {
-               token.ThrowIfCancellationRequested();
-
-               if (csv.Parser.RawRow <= ignoreFirstLines) {
-                  continue;
-               }
-
-               if (end == 0 || current.Between(start, end)) {
-                  var row = _rowFactory.Create();
-                  for (int i = 0; i < _context.InputFields.Length; i++) {
-                     var data = csv.GetField(i);
-                     var field = _context.InputFields[i];
-                     row[field] = data;
-                  }
-                  rows.Add(row);
-                  ++_context.Entity.Hits;
-               }
-
-               ++current;
-               if (current == end) {
-                  break;
-               }
-            }
-         }
-
-         _streamReader.Dispose();
-
-         return rows;
-      }
 
       private CsvConfiguration CreateConfiguration() {
          var configuration = new CsvConfiguration(CultureInfo.InvariantCulture) {

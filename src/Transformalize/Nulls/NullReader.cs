@@ -24,7 +24,7 @@ using System.Threading.Tasks;
 using Transformalize.Contracts;
 
 namespace Transformalize.Nulls {
-    public class NullReader : IReadStream, IReadInputKeysAndHashCodes, IReadOutputKeysAndHashCodes {
+    public class NullReader : IReadInputKeysAndHashCodes, IReadOutputKeysAndHashCodes {
         private readonly IContext _context;
         private readonly bool _log;
 
@@ -41,7 +41,7 @@ namespace Transformalize.Nulls {
         }
 
       /// <summary>Streams rows without a result list. The underlying source API is synchronous.</summary>
-      public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
          using (var rows = Read().GetEnumerator()) {
             while (true) {
@@ -53,8 +53,5 @@ namespace Transformalize.Nulls {
          await Task.CompletedTask.ConfigureAwait(false);
       }
 
-        public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-            return Task.FromResult(Read());
-        }
     }
 }

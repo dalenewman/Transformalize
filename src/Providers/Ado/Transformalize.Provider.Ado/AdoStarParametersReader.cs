@@ -31,7 +31,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 namespace Transformalize.Providers.Ado {
-    public class AdoStarParametersReader : IReadStream, IRead {
+    public class AdoStarParametersReader : IRead {
 
         private readonly IConnectionContext _output;
         private readonly Process _parent;
@@ -90,7 +90,7 @@ namespace Transformalize.Providers.Ado {
             }
         }
 
-    public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+    public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
 
             token.ThrowIfCancellationRequested();
 
@@ -138,54 +138,6 @@ namespace Transformalize.Providers.Ado {
             }
 
             yield break;
-        }
-    public async Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-
-            var results = new List<IRow>();
-
-            if (_parent.Entities.Sum(e => e.Inserts + e.Updates + e.Deletes) == 0) {
-                return results;
-            };
-
-            var batches = _parent.Entities.Select(e => e.BatchId).ToArray();
-            var minBatchId = batches.Min();
-            var maxBatchId = batches.Max();
-            _output.Info("Batch Range: {0} to {1}.", minBatchId, maxBatchId);
-
-            var threshold = minBatchId - 1;
-
-            var sql = CreateQuery();
-
-            _output.Debug(() => sql);
-
-            using (var cn = (DbConnection)_cf.GetConnection()) {
-                await cn.OpenAsync(token).ConfigureAwait(false);
-
-                var cmd = (DbCommand)cn.CreateCommand();
-
-                cmd.CommandTimeout = 0;
-                cmd.CommandType = CommandType.Text;
-                cmd.CommandText = sql;
-
-                var min = cmd.CreateParameter();
-                min.ParameterName = "@Threshold";
-                min.Value = threshold;
-                min.Direction = ParameterDirection.Input;
-                min.DbType = DbType.Int32;
-
-                cmd.Parameters.Add(min);
-
-                var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SequentialAccess, token).ConfigureAwait(false);
-                var rowCount = 0;
-                var fieldArray = _output.Entity.Fields.ToArray();
-                while (await reader.ReadAsync(token).ConfigureAwait(false)) {
-                    rowCount++;
-                    results.Add(_rowCreator.Create(reader, fieldArray));
-                }
-                _output.Info("{0} from {1}", rowCount, _output.Connection.Name);
-            }
-
-            return results;
         }
 
         private string CreateQuery() {

@@ -30,7 +30,7 @@ using System.Threading.Tasks;
 
 namespace Transformalize.Providers.Json {
 
-   public class JsonLinesStreamReader : IReadStream, IRead {
+   public class JsonLinesStreamReader : IRead {
 
       private readonly InputContext _context;
       private readonly Stream _stream;
@@ -53,7 +53,7 @@ namespace Transformalize.Providers.Json {
          }
       }
 
-      public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
          ResetStreamPosition();
          var start = _context.Entity.IsPageRequest() ? (_context.Entity.Page - 1) * _context.Entity.Size : 0;
@@ -81,23 +81,6 @@ namespace Transformalize.Providers.Json {
          }
       }
 
-      public async Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-         token.ThrowIfCancellationRequested();
-         ResetStreamPosition();
-
-         var rows = new List<IRow>();
-         using (var lineReader = new StreamReader(_stream, Encoding.UTF8, true, 1024, true)) {
-            string line;
-            while ((line = await lineReader.ReadLineAsync().ConfigureAwait(false)) != null) {
-               token.ThrowIfCancellationRequested();
-               if (ParseLine(line.TrimEnd('\r'), rows)) {
-                  break;
-               }
-            }
-         }
-
-         return rows;
-      }
 
       private List<IRow> ReadRows(StreamReader lineReader) {
          var rows = new List<IRow>();

@@ -4,14 +4,17 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Xml.Linq;
+using Autofac;
 using Microsoft.Data.Sqlite;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Transformalize.Configuration;
+using Transformalize.Containers.Autofac;
 using Transformalize.Context;
 using Transformalize.Contracts;
 using Transformalize.Impl;
 using Transformalize.Logging;
 using Transformalize.Providers.Ado;
+using Transformalize.Providers.Sqlite.Autofac;
 using Transformalize.Providers.SQLite;
 
 namespace Test.Unit.Sqlite;
@@ -24,12 +27,26 @@ public class TestFacetValues {
    };
 
    [TestMethod]
+   public async Task ExecuteAsyncValidatesRowsAgainstFacetMap() {
+      using var database = new TestDatabase();
+      var cfg = database.CreateConfiguration("*", "facet", false);
+      cfg.Element("entities").Element("add").Element("fields").Element("add").SetAttributeValue("v", "map(names)");
+      var logger = new NullLogger();
+      using var config = new ConfigurationContainer().CreateScope(cfg.ToString(), logger);
+      var process = config.Resolve<Process>();
+      using var scope = new Container(new SqliteModule()).CreateScope(process, logger);
+      await scope.Resolve<IProcessController>().ExecuteAsync();
+
+      var rows = process.Entities.Single().Rows;
+      Assert.AreEqual(2, rows.Count);
+      Assert.IsTrue(rows.All(row => Equals(true, row["NameValid"])));
+   }
+
+   [TestMethod]
    [DataRow("sync", false)]
    [DataRow("async", false)]
-   [DataRow("stream", false)]
    [DataRow("sync", true)]
    [DataRow("async", true)]
-   [DataRow("stream", true)]
    public async Task FacetOptionsRoundTripWithoutChangingApostrophes(string mode, bool multiple) {
       using var database = new TestDatabase();
       var unfiltered = database.CreateContext("*", "facet", multiple);
@@ -60,7 +77,6 @@ public class TestFacetValues {
    [TestMethod]
    [DataRow("sync")]
    [DataRow("async")]
-   [DataRow("stream")]
    public async Task SearchPreservesApostrophes(string mode) {
       using var database = new TestDatabase();
       var context = database.CreateContext("'Las Cabras'", "search", false);
@@ -93,9 +109,8 @@ public class TestFacetValues {
       var reader = new AdoInputReader(context, context.InputFields, new SqliteConnectionFactory(context.Connection),
          new RowFactory(context.RowCapacity, true, false));
       if (mode == "sync") return reader.Read().ToList();
-      if (mode == "async") return (await reader.ReadAsync()).ToList();
       var rows = new List<IRow>();
-      await foreach (var row in reader.ReadStreamAsync()) rows.Add(row);
+      await foreach (var row in reader.ReadAsync()) rows.Add(row);
       return rows;
    }
 
@@ -116,7 +131,7 @@ public class TestFacetValues {
          }
       }
 
-      public InputContext CreateContext(string value, string type, bool multiple) {
+      public XElement CreateConfiguration(string value, string type, bool multiple) {
          var cfg = XElement.Parse("""
             <cfg name="facet" read-only="true">
               <connections><add name="input" provider="sqlite" /></connections>
@@ -137,6 +152,11 @@ public class TestFacetValues {
          var filter = cfg.Element("entities").Element("add").Element("filter").Element("add");
          filter.SetAttributeValue("type", type);
          filter.SetAttributeValue("value", value);
+         return cfg;
+      }
+
+      public InputContext CreateContext(string value, string type, bool multiple) {
+         var cfg = CreateConfiguration(value, type, multiple);
          var process = new Process(cfg.ToString());
          Assert.AreEqual(0, process.Errors().Length, string.Join("; ", process.Errors()));
          return new InputContext(new PipelineContext(new NullLogger(), process, process.Entities.Single()));

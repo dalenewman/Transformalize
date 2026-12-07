@@ -24,7 +24,7 @@ using Transformalize.Context;
 using Transformalize.Contracts;
 
 namespace Transformalize.Providers.File {
-    public class FileStreamWriter : IWriteStream, IWrite {
+    public class FileStreamWriter : IWrite {
 
         private readonly OutputContext _context;
         private readonly FileInfo _fileInfo;
@@ -64,12 +64,8 @@ namespace Transformalize.Providers.File {
             }
         }
 
-        public Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) {
-            Write(rows);
-            return Task.CompletedTask;
-        }
 
-        public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+        public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
             var writer = _stream == null ? new StreamWriter(_fileInfo.FullName) : new StreamWriter(_stream);
             var fields = _context.Entity.GetAllOutputFields().Cast<IField>().ToArray();
 
