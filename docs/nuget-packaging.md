@@ -68,6 +68,14 @@ Pack the preview to its own directory and use that directory as a local NuGet so
 
 See the [2.0 async migration guide](async-streaming-migration.md) for the API changes.
 
+## Keep preview packages separate
+
+```bash
+./scripts/nuget-pack.sh --output-dir artifacts/nuget/2.0.0-preview.1 &&
+  ./scripts/nuget-push.sh --package-dir artifacts/nuget/2.0.0-preview.1 \
+    --source nuget --api-key-env NUGET_API_KEY
+```
+
 ## 1.5.0 streaming release
 
 The 1.5.0 streaming release aligned package versions across providers and Autofac wrappers. See the [historical migration guide](async-streaming-migration.md#historical-150-migration-guide) for the opt-in API used in 1.5.x.
