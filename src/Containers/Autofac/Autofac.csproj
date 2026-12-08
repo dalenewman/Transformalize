@@ -16,11 +16,11 @@
     <DefineConstants>TRACE</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Autofac" Version="9.1.0" />
+    <PackageReference Include="Autofac" Version="9.3.2" />
     <PackageReference Include="Cfg-NET.Environment" Version="1.0.1" />
     <PackageReference Include="Cfg-NET.Reader" Version="1.0.1" />
     <PackageReference Include="Cfg-NET.Shorthand" Version="1.0.1" />
-    <PackageReference Include="DateMath" Version="1.3.0" />
+    <PackageReference Include="DateMath" Version="1.3.1" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Transformalize\Transformalize.csproj" />

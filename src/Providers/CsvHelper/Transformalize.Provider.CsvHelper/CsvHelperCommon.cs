@@ -1,7 +1,5 @@
 ﻿using CsvHelper;
-using CsvHelper.Configuration;
 using System;
-using System.Text;
 using Transformalize.Context;
 using Transformalize.Contracts;
 
@@ -10,22 +8,19 @@ namespace Transformalize.Providers.CsvHelper {
 
       private readonly OutputContext _context;
 
-      protected CsvConfiguration Config { get; set; }
+      protected CsvWriterOptions Config { get; set; }
+      protected string Delimiter { get; }
 
       public CsvHelperWriterBase(OutputContext context) {
          _context = context;
 
-         Config = new CsvConfiguration(System.Globalization.CultureInfo.CurrentCulture) {
-            Delimiter = string.IsNullOrEmpty(_context.Connection.Delimiter) ? "," : _context.Connection.Delimiter,
-            IgnoreBlankLines = true,
-            NewLine = GetNewLine(_context.Connection.LineEnding)
+         Delimiter = string.IsNullOrEmpty(_context.Connection.Delimiter) ? "," : _context.Connection.Delimiter;
+         Config = new CsvWriterOptions {
+            Separator = Delimiter[0],
+            Quote = string.IsNullOrEmpty(_context.Connection.TextQualifier) ? '"' : _context.Connection.TextQualifier[0],
+            NewLine = GetNewLine(_context.Connection.LineEnding),
+            ShouldQuote = static (value, _, _, _) => value.Length != 0 && (value[0] == ' ' || value[value.Length - 1] == ' ')
          };
-
-         if (!string.IsNullOrEmpty(_context.Connection.TextQualifier)) {
-            Config.Quote = _context.Connection.TextQualifier[0];
-         }
-         Config.Encoding = Encoding.GetEncoding(_context.Connection.Encoding);
-         Config.TrimOptions = TrimOptions.None;
       }
 
       private static string GetNewLine(string lineEnding) {
@@ -38,13 +33,17 @@ namespace Transformalize.Providers.CsvHelper {
                return Environment.NewLine;
          }
       }
-      public void WriteHeader(CsvWriter writer) {
+      public void WriteHeader(CsvWriter writer) => WriteHeader(writer.WriteField);
+
+      protected void WriteHeader(Action<string> writeField) {
          foreach (var field in _context.OutputFields) {
-            writer.WriteField(field.Label == string.Empty ? field.Alias : field.Label);
+            writeField(field.Label == string.Empty ? field.Alias : field.Label);
          }
       }
 
-      public void WriteRow(CsvWriter writer, IRow row) {
+      public void WriteRow(CsvWriter writer, IRow row) => WriteRow(writer.WriteField, row);
+
+      protected void WriteRow(Action<string> writeField, IRow row) {
          foreach (var field in _context.OutputFields) {
 
             string strVal;
@@ -88,7 +87,7 @@ namespace Transformalize.Providers.CsvHelper {
                   strVal = row[field].ToString();
                   break;
             }
-            writer.WriteField(strVal);
+            writeField(strVal);
 
          }
       }

@@ -18,7 +18,7 @@
     <AssemblyVersion>2.0.0.0</AssemblyVersion>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Dapper" Version="2.1.72" />
+    <PackageReference Include="Dapper" Version="2.1.100" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\Transformalize\Transformalize.csproj" />

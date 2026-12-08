@@ -42,7 +42,7 @@ namespace Transformalize.Transforms {
 
          _input = MultipleInput();
 
-         var lastOperation = LastOperation();
+         var lastOperation = PreviousValueOperation(_input[0]);
          if(_input.Length == 1 && lastOperation != null && lastOperation.ProducesArray) {
             _single = _input.First();
             _transform = row => string.Join(Context.Operation.Separator, (string[])row[_single]);

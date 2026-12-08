@@ -166,25 +166,26 @@ namespace Transformalize.Transforms {
       }
 
       public string Received() {
-         if (_received != null)
-            return _received;
+         return _received ?? (_received = Received(SingleInput()));
+      }
 
-         var index = Context.Field.Transforms.IndexOf(Context.Operation);
-         if (index <= 0) {
-            if (Context.Field.IsCalculated && Context.Operation.Parameters.Any()) {
-               _received = Context.Operation.Parameters.First().AsField(Context.Process).Type;
-               return _received;
-            }
+      protected string Received(Field input) {
+         return PreviousValueOperation(input)?.Returns ?? input.Type;
+      }
 
-            _received = SingleInput().Type;
-            return _received;
+      protected Operation PreviousValueOperation(Field input) {
+         if (!ReferenceEquals(input, Context.Field)) {
+            return null;
          }
 
-         var previous = Context.Field.Transforms[index - 1];
+         var transforms = Context.Field.Transforms;
+         for (var index = transforms.IndexOf(Context.Operation) - 1; index >= 0; index--) {
+            if (!transforms[index].PreservesFieldValue) {
+               return transforms[index];
+            }
+         }
 
-         _received = previous.Returns ?? SingleInput().Type;
-
-         return _received;
+         return null;
       }
 
       public bool IsLast() {
@@ -238,10 +239,11 @@ namespace Transformalize.Transforms {
 
       protected bool IsNotReceivingNumbers() {
          foreach (var field in MultipleInput()) {
-            if (!field.IsNumericType()) {
+            var type = Received(field);
+            if (!Constants.IsNumericType(type)) {
                Run = false;
                Error(
-                   $"The {Context.Operation.Method} method expects a numeric input, but is receiving a {field.Type} type from {field.Alias}.");
+                   $"The {Context.Operation.Method} method expects a numeric input, but is receiving a {type} type from {field.Alias}.");
                return true;
             }
          }

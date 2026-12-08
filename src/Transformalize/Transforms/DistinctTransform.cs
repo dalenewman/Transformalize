@@ -36,7 +36,7 @@ namespace Transformalize.Transforms {
 
          _input = SingleInput();
 
-         var lastOperation = LastOperation();
+         var lastOperation = PreviousValueOperation(_input);
          if(lastOperation == null) {
             Error($"The distinct operation should receive an array. You may want proceed distinct with a split operation.");
             Run = false;

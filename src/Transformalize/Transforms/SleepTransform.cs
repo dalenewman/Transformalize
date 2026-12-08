@@ -30,6 +30,7 @@ namespace Transformalize.Transforms {
             return;
          }
 
+         Context.Operation.PreservesFieldValue = true;
          _delay = global::System.TimeSpan.FromMilliseconds(Context.Operation.Time);
          _delayString = _delay.ToString();
 

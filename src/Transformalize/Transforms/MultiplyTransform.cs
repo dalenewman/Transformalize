@@ -17,7 +17,6 @@
 #endregion
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Transformalize.Configuration;
 using Transformalize.Contracts;
 
@@ -35,11 +34,16 @@ namespace Transformalize.Transforms {
             }
 
             _input = MultipleInput();
+            Returns = Context.Field.Type;
         }
 
         public override IRow Operate(IRow row) {
-            row[Context.Field] = Context.Field.Convert(_input.Aggregate<Field, decimal>(1, (current, field) => current * (field.Type == "decimal" ? (decimal)row[field] : Convert.ToDecimal(row[field]))));
-            
+            decimal product = 1;
+            foreach (var field in _input) {
+                product *= Convert.ToDecimal(row[field]);
+            }
+
+            row[Context.Field] = Context.Field.Convert(product);
             return row;
         }
 
