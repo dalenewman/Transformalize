@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup Condition="'$(IsPackable)' != 'false'">
+    <PackageLicenseExpression Condition="'$(PackageLicenseExpression)' == '' and '$(PackageLicenseFile)' == '' and '$(PackageLicenseUrl)' == ''">Apache-2.0</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <Choose>
+    <When Condition="'$(IsPackable)' != 'false' and '$(PackageReadmeFile)' == ''">
+      <PropertyGroup>
+        <PackageReadmeFile>nuget-readme.md</PackageReadmeFile>
+      </PropertyGroup>
+      <ItemGroup>
+        <None Include="$(MSBuildThisFileDirectory)../docs/nuget-readme.md" Pack="true" PackagePath="" />
+      </ItemGroup>
+    </When>
+  </Choose>
+</Project>
