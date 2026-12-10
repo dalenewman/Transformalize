@@ -31,7 +31,7 @@ using Lucene.Net.Util;
 using Lucene.Net.QueryParsers.Classic;
 
 namespace Transformalize.Providers.Lucene {
-   public class LuceneReader : IReadStream, IRead, IDisposable {
+   public class LuceneReader : IRead, IDisposable {
 
       private const LuceneVersion V = LuceneVersion.LUCENE_48;
       private readonly IConnectionContext _context;
@@ -136,7 +136,7 @@ namespace Transformalize.Providers.Lucene {
       }
 
       /// <summary>Bounded document pages; Lucene search and stored-field reads are synchronous.</summary>
-      public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
          using var reader = _readerFactory.Create();
          var searcher = new IndexSearcher(reader);
@@ -169,6 +169,5 @@ namespace Transformalize.Providers.Lucene {
          }
       }
 
-      public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) { return Task.FromResult(Read()); }
    }
 }

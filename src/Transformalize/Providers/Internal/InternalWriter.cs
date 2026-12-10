@@ -25,7 +25,7 @@ using Transformalize.Contracts;
 
 namespace Transformalize.Providers.Internal {
 
-    public class InternalWriter : IWrite, IWriteStream {
+    public class InternalWriter : IWrite {
         private readonly OutputContext _context;
         private readonly IField[] _fields;
         public InternalWriter(OutputContext context) {
@@ -55,7 +55,7 @@ namespace Transformalize.Providers.Internal {
 
         }
 
-        public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+        public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
 
             token.ThrowIfCancellationRequested();
             var keys = _fields.Select(f => f.Alias).ToArray();
@@ -80,9 +80,5 @@ namespace Transformalize.Providers.Internal {
 
         }
 
-        public Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) {
-            Write(rows);
-            return Task.CompletedTask;
-        }
     }
 }

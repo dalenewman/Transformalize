@@ -26,7 +26,7 @@ using Transformalize.Contracts;
 
 namespace Transformalize.Providers.Internal {
 
-    public class InternalOutputProvider : IOutputProvider, IWriteStream {
+    public class InternalOutputProvider : IOutputProvider {
         private readonly OutputContext _context;
         private readonly IWrite _writer;
 
@@ -92,10 +92,6 @@ namespace Transformalize.Providers.Internal {
             _writer.Write(rows);
         }
 
-        public Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) {
-            Write(rows);
-            return Task.CompletedTask;
-        }
 
         public void Delete() {
             throw new NotImplementedException();
@@ -110,19 +106,13 @@ namespace Transformalize.Providers.Internal {
             throw new NotImplementedException();
         }
 
-        public Task<IEnumerable<IRow>> ReadKeysAsync(CancellationToken token = default) {
-            return Task.FromResult(ReadKeys());
-        }
 
         public IEnumerable<IRow> Match(IEnumerable<IRow> rows) {
             throw new NotImplementedException();
         }
 
-        public Task<IEnumerable<IRow>> MatchAsync(IEnumerable<IRow> rows, CancellationToken token = default) {
-            return Task.FromResult(Match(rows));
-        }
-      public Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
-         return _writer.WriteStreamAsync(rows, token);
+      public Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+         return _writer.WriteAsync(rows, token);
       }
 
     }

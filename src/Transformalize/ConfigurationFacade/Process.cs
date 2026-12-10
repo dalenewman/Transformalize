@@ -126,9 +126,6 @@ namespace Transformalize.ConfigurationFacade {
       public string MaxMemory { get; set; }
 
       [Cfg]
-      public List<Schedule> Schedule { get; set; }
-
-      [Cfg]
       public List<CfgRow> Rows { get; set; }
 
       [Cfg]

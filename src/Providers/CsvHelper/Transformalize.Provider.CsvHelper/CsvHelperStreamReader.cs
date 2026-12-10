@@ -1,11 +1,8 @@
 ﻿using System.Runtime.CompilerServices;
 using CsvHelper;
-using CsvHelper.Configuration;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Text;
 using Transformalize.Configuration;
 using Transformalize.Context;
 using Transformalize.Contracts;
@@ -16,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace Transformalize.Providers.CsvHelper {
 
-   public class CsvHelperStreamReader : IReadStream, IRead {
+   public class CsvHelperStreamReader : IRead {
 
       private readonly InputContext _context;
       private readonly IRowFactory _rowFactory;
@@ -37,11 +34,11 @@ namespace Transformalize.Providers.CsvHelper {
          return _transforms.Aggregate(PreRead(), (rows, transform) => transform.Operate(rows));
       }
 
-      public IAsyncEnumerable<IRow> ReadStreamAsync(CancellationToken token = default) {
-         return _transforms.Aggregate(PreReadStreamAsync(token), (rows, transform) => transform.OperateStreamAsync(rows, token));
+      public IAsyncEnumerable<IRow> ReadAsync(CancellationToken token = default) {
+         return _transforms.Aggregate(PreReadAsync(token), (rows, transform) => transform.OperateAsync(rows, token));
       }
 
-      private async IAsyncEnumerable<IRow> PreReadStreamAsync([EnumeratorCancellation] CancellationToken token) {
+      private async IAsyncEnumerable<IRow> PreReadAsync([EnumeratorCancellation] CancellationToken token) {
 
          using var ownedReader = _streamReader;
          token.ThrowIfCancellationRequested();
@@ -58,50 +55,28 @@ namespace Transformalize.Providers.CsvHelper {
          }
 
          var current = _context.Connection.Start;
-         var configuration = CreateConfiguration();
+         using var csv = CreateReader(out var dialect);
+         while (await csv.ReadAsync(token).ConfigureAwait(false)) {
+            token.ThrowIfCancellationRequested();
+            if (EndsInSkippedLines(csv, ignoreFirstLines)) {
+               continue;
+            }
 
-         using (var csv = new CsvReader(_streamReader, configuration)) {
-
-            while (true) {
-               token.ThrowIfCancellationRequested();
-               if (!await csv.ReadAsync().ConfigureAwait(false)) break;
-               token.ThrowIfCancellationRequested();
-
-               if (csv.Parser.RawRow <= ignoreFirstLines) {
-                  continue;
-               }
-
-               if (end == 0 || current.Between(start, end)) {
-                  var row = _rowFactory.Create();
-                  for (int i = 0; i < _context.InputFields.Length; i++) {
-                     var data = csv.GetField(i);
-                     var field = _context.InputFields[i];
-                     row[field] = data;
-                  }
-                  ++_context.Entity.Hits;
-                  yield return row;
-               }
-
-               ++current;
-               if (current == end) {
-                  break;
-               }
+            if (end == 0 || current.Between(start, end)) {
+               var row = CreateRow(csv, dialect);
+               ++_context.Entity.Hits;
+               yield return row;
+            }
+            ++current;
+            if (current == end) {
+               break;
             }
          }
-
-         _streamReader.Dispose();
-
-
-      }
-
-
-      public async Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-         var rows = await PreReadAsync(token).ConfigureAwait(false);
-         return _transforms.Aggregate((IEnumerable<IRow>)rows, (current, transform) => transform.Operate(current));
       }
 
       private IEnumerable<IRow> PreRead() {
 
+         using var ownedReader = _streamReader;
          _context.Debug(() => "Reading file stream.");
 
          var ignoreFirstLines = _context.Connection.Start > 1 ? _context.Connection.Start - 1 : _context.Connection.Start;
@@ -115,103 +90,64 @@ namespace Transformalize.Providers.CsvHelper {
 
          var current = _context.Connection.Start;
 
-         var configuration = CreateConfiguration();
+         using var csv = CreateReader(out var dialect);
+         while (csv.Read()) {
+            if (EndsInSkippedLines(csv, ignoreFirstLines)) {
+               continue;
+            }
 
-         using (var csv = new CsvReader(_streamReader, configuration)) {
-
-            while (csv.Read()) {
-
-               if (csv.Parser.RawRow <= ignoreFirstLines) {
-                  continue;
-               }
-
-               if (end == 0 || current.Between(start, end)) {
-                  var row = _rowFactory.Create();
-                  for (int i = 0; i < _context.InputFields.Length; i++) {
-                     var data = csv.GetField(i);
-                     var field = _context.InputFields[i];
-                     row[field] = data;
-                  }
-                  yield return row;
-                  ++_context.Entity.Hits;
-               }
-               ++current;
-               if (current == end) {
-                  break;
-               }
+            if (end == 0 || current.Between(start, end)) {
+               yield return CreateRow(csv, dialect);
+               ++_context.Entity.Hits;
+            }
+            ++current;
+            if (current == end) {
+               break;
             }
          }
-
-         _streamReader.Dispose();
-
       }
 
-      private async Task<List<IRow>> PreReadAsync(CancellationToken token = default) {
-
-         _context.Debug(() => "Reading file stream asynchronously.");
-
-         var rows = new List<IRow>();
-         var ignoreFirstLines = _context.Connection.Start > 1 ? _context.Connection.Start - 1 : _context.Connection.Start;
-
-         var start = _context.Connection.Start;
-         var end = 0;
-         if (_context.Entity.IsPageRequest()) {
-            start += (_context.Entity.Page * _context.Entity.Size) - _context.Entity.Size;
-            end = start + _context.Entity.Size;
-         }
-
-         var current = _context.Connection.Start;
-         var configuration = CreateConfiguration();
-
-         using (var csv = new CsvReader(_streamReader, configuration)) {
-
-            while (await csv.ReadAsync().ConfigureAwait(false)) {
-               token.ThrowIfCancellationRequested();
-
-               if (csv.Parser.RawRow <= ignoreFirstLines) {
-                  continue;
-               }
-
-               if (end == 0 || current.Between(start, end)) {
-                  var row = _rowFactory.Create();
-                  for (int i = 0; i < _context.InputFields.Length; i++) {
-                     var data = csv.GetField(i);
-                     var field = _context.InputFields[i];
-                     row[field] = data;
-                  }
-                  rows.Add(row);
-                  ++_context.Entity.Hits;
-               }
-
-               ++current;
-               if (current == end) {
-                  break;
-               }
-            }
-         }
-
-         _streamReader.Dispose();
-
-         return rows;
-      }
-
-      private CsvConfiguration CreateConfiguration() {
-         var configuration = new CsvConfiguration(CultureInfo.InvariantCulture) {
-            IgnoreBlankLines = true,
-            Delimiter = string.IsNullOrEmpty(_context.Connection.Delimiter) ? "," : _context.Connection.Delimiter,
-            Encoding = Encoding.GetEncoding(_context.Connection.Encoding)
+      private CsvReader CreateReader(out CsvDialectReader dialect) {
+         var connection = _context.Connection;
+         var delimiter = string.IsNullOrEmpty(connection.Delimiter) ? "," : connection.Delimiter;
+         var quote = string.IsNullOrEmpty(connection.TextQualifier) ? '"' : connection.TextQualifier[0];
+         dialect = CsvDialectReader.IsSupportedByCsvHelper(delimiter, quote) ? null : new CsvDialectReader(_streamReader, delimiter, quote);
+         var options = new CsvReaderOptions {
+            BufferSize = 4096,
+            HasHeader = false,
+            DetectSeparatorHint = false,
+            Separator = dialect == null ? delimiter[0] : CsvDialectReader.Separator,
+            Quote = dialect == null ? quote : CsvDialectReader.Quote,
+            TrackLineNumbers = connection.Start > 0,
+            MissingField = CsvMissingFieldHandling.Throw,
+            MalformedData = string.Equals(connection.ErrorMode, "IgnoreAndContinue", System.StringComparison.OrdinalIgnoreCase)
+               ? CsvMalformedDataHandling.Recover
+               : CsvMalformedDataHandling.Throw
          };
+         return CsvReader.Create((TextReader)dialect ?? _streamReader, options, leaveOpen: true);
+      }
 
-         if (_context.Connection.ErrorMode.Equals("IgnoreAndContinue", System.StringComparison.OrdinalIgnoreCase)) {
-            configuration.BadDataFound = null;  // skip the record
+      private IRow CreateRow(CsvReader csv, CsvDialectReader dialect) {
+         var row = _rowFactory.Create();
+         for (var i = 0; i < _context.InputFields.Length; i++) {
+            var value = csv.GetString(i);
+            row[_context.InputFields[i]] = dialect == null || string.IsNullOrEmpty(value) ? value : dialect.Decode(value);
          }
+         return row;
+      }
 
-         if (_context.Connection.TextQualifier != string.Empty) {
-            configuration.Escape = _context.Connection.TextQualifier[0];
-            configuration.Quote = _context.Connection.TextQualifier[0];
+      private static bool EndsInSkippedLines(CsvReader csv, int skippedLines) {
+         if (skippedLines <= 0 || csv.LineNumber > skippedLines) return false;
+
+         // CsvHelper 33 reported the record's final physical line. V34 reports its first.
+         var line = csv.LineNumber;
+         var record = csv.RawRecord;
+         for (var i = 0; i < record.Length; i++) {
+            if (record[i] == '\r' || (record[i] == '\n' && (i == 0 || record[i - 1] != '\r'))) {
+               if (++line > skippedLines) return false;
+            }
          }
-
-         return configuration;
+         return true;
       }
    }
 }

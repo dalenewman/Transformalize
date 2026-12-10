@@ -21,7 +21,7 @@ namespace Transformalize.Transforms {
             return;
          }
 
-         var lastOperation = LastOperation();
+         var lastOperation = PreviousValueOperation(SingleInput());
          if (lastOperation == null) {
             Error($"The toRow operation should receive an array. You may want proceed it with a split operation.");
             Run = false;
@@ -75,15 +75,11 @@ namespace Transformalize.Transforms {
          }
       }
 
-      public override async global::System.Collections.Generic.IAsyncEnumerable<IRow> OperateStreamAsync(
+      public override async global::System.Collections.Generic.IAsyncEnumerable<IRow> OperateAsync(
          global::System.Collections.Generic.IAsyncEnumerable<IRow> rows,
          [global::System.Runtime.CompilerServices.EnumeratorCancellation] global::System.Threading.CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
-         // A further-derived sequence override still needs the conservative adapter.
-         if (GetType().GetMethod(nameof(Operate), new[] { typeof(IEnumerable<IRow>) }).DeclaringType != typeof(ToRowTransform)) {
-            await foreach (var row in base.OperateStreamAsync(rows, token).ConfigureAwait(false)) yield return row;
-            yield break;
-         }
+         RequireAsyncSequenceOverride(typeof(ToRowTransform));
          await foreach (var outer in rows.WithCancellation(token).ConfigureAwait(false)) {
             token.ThrowIfCancellationRequested();
             var values = (string[])outer[_input];

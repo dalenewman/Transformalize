@@ -33,7 +33,7 @@ using System.Threading.Tasks;
 
 namespace Transformalize.Providers.Elasticsearch {
 
-   public class ElasticReader : IReadStream, IRead {
+   public class ElasticReader : IRead {
 
       private readonly Regex _isQueryString = new Regex(@" OR | AND |\*|\?", RegexOptions.Compiled);
       public const int ElasticsearchDefaultSizeLimit = 10000;
@@ -509,7 +509,7 @@ namespace Transformalize.Providers.Elasticsearch {
          _context.Error(response.ApiCallDetails.DebugInformation.Replace("{", "{{").Replace("}", "}}"));
       }
 
-      public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
          var scroll = !_context.Entity.IsPageRequest();
          var from = scroll ? 0 : (_context.Entity.Page - 1) * _context.Entity.Size;
@@ -583,178 +583,5 @@ namespace Transformalize.Providers.Elasticsearch {
          }
       }
 
-      public async Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-
-         var results = new List<IRow>();
-
-         DynamicResponse response;
-         dynamic hits;
-
-         var from = 0;
-         var size = 10;
-         string body;
-         bool warned = false;
-
-         var scroll = !_context.Entity.IsPageRequest();
-
-         if (!scroll) {
-            from = (_context.Entity.Page * _context.Entity.Size) - _context.Entity.Size;
-            body = WriteQuery(_fields, _readFrom, _context, scroll: false, from: from, size: _context.Entity.Size);
-         } else {
-            body = WriteQuery(_fields, _readFrom, _context, scroll: false, from: 0, size: 0);
-            var asyncCountPath = new EndpointPath(HttpMethod.POST, $"/{_context.Connection.Index}/_search");
-            response = await _client.RequestAsync<DynamicResponse>(in asyncCountPath, PostData.String(body), token).ConfigureAwait(false);
-            if (response.ApiCallDetails.HasSuccessfulStatusCode) {
-               hits = response.Body["hits"];
-               if (hits != null && hits.HasValue) {
-                  var total = hits["total"];
-
-                  try {
-                     if (_version.Major >= 7) {
-                        size = DynamicToInt(total["value"]);
-                     } else {
-                        size = DynamicToInt(total);
-                     }
-                  } catch (Exception ex) {
-                     warned = true;
-                     _context.Debug(() => total);
-                     _context.Warn($"Could not get total number of matching documents from the elasticsearch response.  Are you sure you using version {_version}?");
-                     _context.Error(ex, ex.Message);
-                  }
-               }
-            }
-            body = WriteQuery(_fields, _readFrom, _context, scroll: true, from: 0, size: size > ElasticsearchDefaultSizeLimit ? DefaultSize : size);
-         }
-
-         _context.Debug(() => body);
-         _context.Entity.Query = body;
-
-         if (scroll) {
-            var asyncScrollSearchPath = new EndpointPath(HttpMethod.POST, $"/{_context.Connection.Index}/_search?scroll={_context.Connection.Scroll}");
-            response = await _client.RequestAsync<DynamicResponse>(in asyncScrollSearchPath, PostData.String(body), token).ConfigureAwait(false);
-         } else {
-            var asyncSearchPath = new EndpointPath(HttpMethod.POST, $"/{_context.Connection.Index}/_search");
-            response = await _client.RequestAsync<DynamicResponse>(in asyncSearchPath, PostData.String(body), token).ConfigureAwait(false);
-         }
-
-         if (!response.ApiCallDetails.HasSuccessfulStatusCode) {
-            LogError(response);
-            return results;
-         }
-
-         try {
-            if (_version.Major >= 7) {
-               _context.Entity.Hits = DynamicToInt(response.Body["hits"]["total"]["value"]);
-            } else {
-               _context.Entity.Hits = DynamicToInt(response.Body["hits"]["total"]);
-            }
-         } catch (Exception ex) {
-            if (!warned) {
-               _context.Debug(() => response.Body["hits"]);
-               _context.Warn($"Could not get total number of matching documents from the elasticsearch response.  Are you sure you using version {_version}?");
-               _context.Error(ex.Message);
-            }
-         }
-
-         hits = response.Body["hits"]["hits"];
-
-         if (hits == null || !hits.HasValue) {
-            _context.Warn("No hits from elasticsearch");
-            return results;
-         }
-
-         var docs = ExtractDocs((object)hits);
-         if (docs == null) {
-            _context.Error("No documents returned from elasticsearch!");
-            return results;
-         }
-
-         // if any of the fields do not exist, return empty
-         if (docs.Count > 0) {
-            var doc = docs.First() as IDictionary<string, object>;
-            var source = doc?["_source"] as IDictionary<string, object>;
-            if (source == null) {
-               _context.Error("Missing _source from elasticsearch response!");
-               return results;
-            }
-
-            for (var i = 0; i < _fields.Length; i++) {
-               if (source.ContainsKey(_fieldNames[i]))
-                  continue;
-
-               _context.Error($"Field {_fieldNames[i]} does not exist!");
-               return results;
-            }
-         }
-
-         var count = 0;
-         foreach (var d in docs) {
-            var doc = (IDictionary<string, object>)d;
-            var row = _rowFactory.Create();
-            var source = (IDictionary<string, object>)doc["_source"];
-            for (var i = 0; i < _fields.Length; i++) {
-               row[_fields[i]] = _fields[i].Convert(UnwrapJsonElement(source[_fieldNames[i]]));
-            }
-            results.Add(row);
-         }
-         count += docs.Count;
-
-         // get this from first search response (maybe), unless you have to aggregate it from all...
-         foreach (var filter in _context.Entity.Filter.Where(f => f.Type == "facet" && !string.IsNullOrEmpty(f.Map))) {
-            var map = _context.Process.Maps.First(m => m.Name == filter.Map);
-            var buckets = response.Body["aggregations"][filter.Key]["buckets"];
-            if (buckets == null || !buckets.HasValue)
-               continue;
-
-            var items = ExtractDocs(buckets);
-
-            if (items == null)
-               continue;
-
-            foreach (var item in items.OfType<IDictionary<string, object>>()) {
-               map.Items.Add(new MapItem { From = $"{item["key"]} ({item["doc_count"]})", To = item["key"] });
-            }
-         }
-
-         if (!response.Body.ContainsKey("_scroll_id"))
-            return results;
-
-         if (size == count) {
-            var asyncClearPath = new EndpointPath(HttpMethod.DELETE, "/_search/scroll");
-            await _client.RequestAsync<DynamicResponse>(in asyncClearPath, PostData.String(JsonSerializer.Serialize(new { scroll_id = response.Body["_scroll_id"].Value })), token).ConfigureAwait(false);
-            return results;
-         }
-
-         var scrolls = new HashSet<string>();
-
-         do {
-            var scrollId = response.Body["_scroll_id"].Value;
-            scrolls.Add(scrollId.ToString());
-            var asyncDoScrollPath = new EndpointPath(HttpMethod.POST, "/_search/scroll");
-            response = await _client.RequestAsync<DynamicResponse>(in asyncDoScrollPath, PostData.String(JsonSerializer.Serialize(new { scroll = _context.Connection.Scroll, scroll_id = scrollId })), token).ConfigureAwait(false);
-            if (response.ApiCallDetails.HasSuccessfulStatusCode) {
-               docs = ExtractDocs((object)response.Body["hits"]["hits"]);
-               if (docs != null) {
-                  foreach (var d in docs) {
-                     var doc = (IDictionary<string, object>)d;
-                     var row = _rowFactory.Create();
-                     var source = (IDictionary<string, object>)doc["_source"];
-                     for (var i = 0; i < _fields.Length; i++) {
-                        row[_fields[i]] = _fields[i].Convert(UnwrapJsonElement(source[_fieldNames[i]]));
-                     }
-                     results.Add(row);
-                  }
-                  count += docs.Count;
-               }
-            } else {
-               LogError(response);
-            }
-         } while (response.ApiCallDetails.HasSuccessfulStatusCode && count < size);
-
-         var asyncFinalClearScrollPath = new EndpointPath(HttpMethod.DELETE, "/_search/scroll");
-         await _client.RequestAsync<DynamicResponse>(in asyncFinalClearScrollPath, PostData.String(JsonSerializer.Serialize(new { scroll_id = scrolls.ToArray() })), token).ConfigureAwait(false);
-
-         return results;
-      }
    }
 }

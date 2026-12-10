@@ -32,7 +32,11 @@ namespace Transformalize.Transforms.System {
             return;
          }
          fields = fields ?? context.Entity.GetAllFields();
-         _strings = fields.Where(f => f.Type == "string" && f.Length != "max" && f.Output && (f.Transforms.Count == 0 || !f.Transforms.Last().ProducesArray)).Select(f => new StringLength(f.Name, f.Alias, f.Index, f.MasterIndex, Convert.ToInt32(f.Length), f.Transforms.Any())).ToArray();
+         _strings = fields
+            .Where(f => f.Type == "string" && f.Length != "max" && f.Output &&
+                        f.Transforms.LastOrDefault(t => !t.PreservesFieldValue)?.ProducesArray != true)
+            .Select(f => new StringLength(f.Name, f.Alias, f.Index, f.MasterIndex, Convert.ToInt32(f.Length), f.Transforms.Any()))
+            .ToArray();
       }
 
       internal class StringLength : IField {

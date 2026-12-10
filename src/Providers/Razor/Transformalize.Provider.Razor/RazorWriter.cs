@@ -29,7 +29,7 @@ using Transformalize.Extensions;
 
 namespace Transformalize.Providers.Razor {
 
-   public class RazorWriter : IWriteStream, IWrite {
+   public class RazorWriter : IWrite {
 
       private readonly IConnectionContext _output;
       private readonly IReader _templateReader;
@@ -92,15 +92,11 @@ namespace Transformalize.Providers.Razor {
       }
 
 
-   public Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) { Write(rows); return Task.CompletedTask; }
 
       /// <summary>
-      /// Materializes on purpose. The template receives the rows as Model.Rows and may enumerate them
-      /// more than once, and the engine renders to a single string before anything is written; this is
-      /// a requirement of the template model, not of the streaming adapter. Implementing IWriteStream
-      /// keeps the buffering here, where it is attributable, rather than in the generic adapter.
+      /// Materializes the input so the template can enumerate Model.Rows more than once.
       /// </summary>
-      public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+      public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
          Write(await rows.MaterializeAsync(token).ConfigureAwait(false));
       }
    }

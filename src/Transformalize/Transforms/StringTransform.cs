@@ -24,11 +24,9 @@ namespace Transformalize.Transforms {
         protected readonly Func<IRow, IField, string> GetString;
 
         protected StringTransform(IContext context, string returns) : base(context, returns) {
-            GetString = delegate (IRow row, IField field) {
-                if (field.Type == "string") {
-                    return (string)row[field];  // cast
-                }
-                return row[field].ToString();  // conversion, assumed to be more expensive
+            GetString = (row, field) => {
+                var value = row[field];
+                return value as string ?? value?.ToString();
             };
         }
     }

@@ -21,14 +21,14 @@ public class StreamingReaderTests {
       var calls = (Pages)solr;
       var factory = new CountingFactory(context.RowCapacity);
       IRead reader = new SolrInputReader(solr, context, context.InputFields.Where(f => !f.System).ToArray(), factory);
-      await using (var iterator = reader.ReadStreamAsync().GetAsyncEnumerator()) {
+      await using (var iterator = reader.ReadAsync().GetAsyncEnumerator()) {
          Assert.AreEqual(0, calls.Queries);
          Assert.IsTrue(await iterator.MoveNextAsync());
          Assert.AreEqual(1, calls.Queries);
          Assert.AreEqual(1, factory.Created);
       }
       calls.Queries = 0;
-      var rows = await reader.ReadStreamAsync().MaterializeAsync();
+      var rows = await reader.ReadAsync().MaterializeAsync();
       var field = context.InputFields.Single(f => f.Name == "Value");
       CollectionAssert.AreEqual(new[] { "1", "2", "3" }, rows.Select(r => (string)r[field]).ToArray());
       Assert.AreEqual(2, calls.Queries);

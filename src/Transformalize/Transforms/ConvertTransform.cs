@@ -67,13 +67,9 @@ namespace Transformalize.Transforms {
 
         }
 
-        public override async IAsyncEnumerable<IRow> OperateStreamAsync(IAsyncEnumerable<IRow> rows, [global::System.Runtime.CompilerServices.EnumeratorCancellation] global::System.Threading.CancellationToken token = default) {
+        public override async IAsyncEnumerable<IRow> OperateAsync(IAsyncEnumerable<IRow> rows, [global::System.Runtime.CompilerServices.EnumeratorCancellation] global::System.Threading.CancellationToken token = default) {
             token.ThrowIfCancellationRequested();
-            // A further-derived sequence override still needs the conservative adapter.
-            if (GetType().GetMethod(nameof(Operate), new[] { typeof(IEnumerable<IRow>) }).DeclaringType != typeof(ConvertTransform)) {
-                await foreach (var row in base.OperateStreamAsync(rows, token).ConfigureAwait(false)) yield return row;
-                yield break;
-            }
+            RequireAsyncSequenceOverride(typeof(ConvertTransform));
             var tried = false;
             var input = SingleInput();
             await foreach (var row in rows.WithCancellation(token).ConfigureAwait(false)) {

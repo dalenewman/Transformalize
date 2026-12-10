@@ -22,6 +22,6 @@ using System.Threading.Tasks;
 namespace Transformalize.Contracts {
     public interface IWrite {
       void Write(IEnumerable<IRow> rows);
-      Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default);
+      Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default);
    }
 }

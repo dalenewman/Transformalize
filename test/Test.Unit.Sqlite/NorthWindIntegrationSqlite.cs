@@ -71,7 +71,7 @@ namespace IntegrationTests {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new JintTransformModule(), new SqliteModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               if (streaming) await controller.ExecuteStreamAsync(); else controller.Execute();
+               if (streaming) await controller.ExecuteAsync(); else controller.Execute();
             }
          }
 
@@ -86,7 +86,7 @@ namespace IntegrationTests {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new JintTransformModule(), new SqliteModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               if (streaming) await controller.ExecuteStreamAsync(); else controller.Execute();
+               if (streaming) await controller.ExecuteAsync(); else controller.Execute();
             }
          }
 
@@ -106,7 +106,7 @@ namespace IntegrationTests {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new JintTransformModule(), new SqliteModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               if (streaming) await controller.ExecuteStreamAsync(); else controller.Execute();
+               if (streaming) await controller.ExecuteAsync(); else controller.Execute();
             }
          }
 
@@ -128,7 +128,7 @@ namespace IntegrationTests {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new JintTransformModule(), new SqliteModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               if (streaming) await controller.ExecuteStreamAsync(); else controller.Execute();
+               if (streaming) await controller.ExecuteAsync(); else controller.Execute();
             }
          }
 

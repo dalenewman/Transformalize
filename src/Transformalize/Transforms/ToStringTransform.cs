@@ -31,38 +31,16 @@ namespace Transformalize.Transforms {
             }
             
             _input = SingleInput();
-            Run = Received() != "string";
+            var format = Context.Operation.Format;
 
-            if (Context.Operation.Format == string.Empty) {
-                _toString = (o) => o.ToString();
+            if (string.IsNullOrEmpty(format)) {
+                _toString = value => value?.ToString();
             } else {
-                switch (_input.Type) {
-                    case "int32":
-                    case "int":
-                        _toString = (o) => ((int)o).ToString(Context.Operation.Format);
-                        break;
-                    case "double":
-                        _toString = (o) => ((double)o).ToString(Context.Operation.Format);
-                        break;
-                    case "short":
-                    case "int16":
-                        _toString = (o) => ((short)o).ToString(Context.Operation.Format);
-                        break;
-                    case "long":
-                    case "int64":
-                        _toString = (o) => ((long)o).ToString(Context.Operation.Format);
-                        break;
-                    case "datetime":
-                    case "date":
-                        _toString = (o) => ((DateTime)o).ToString(Context.Operation.Format);
-                        break;
-                    case "byte[]":
-                        _toString = (o) => Utility.BytesToHexViaLookup32((byte[])o);
-                        break;
-                    default:
-                        _toString = (o) => o.ToString();
-                        break;
-                }
+                _toString = value => value switch {
+                    byte[] bytes => Utility.BytesToHexViaLookup32(bytes),
+                    IFormattable formattable => formattable.ToString(format, null),
+                    _ => value?.ToString()
+                };
             }
         }
 

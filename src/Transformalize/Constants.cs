@@ -204,7 +204,14 @@ namespace Transformalize {
             {"ulong", (x => Convert.ToUInt64(x))},
             {"uint64", (x => Convert.ToUInt64(x))},
             {"double", (x => Convert.ToDouble(x))},
-            {"decimal", (x => decimal.Parse(x.ToString(), NumberStyles.Float | NumberStyles.AllowThousands | NumberStyles.AllowCurrencySymbol, (IFormatProvider)CultureInfo.CurrentCulture.GetFormat(typeof(NumberFormatInfo))))},
+            {"decimal", x => {
+               if (x is int number) {
+                  return (decimal)number;
+               }
+
+               return decimal.Parse(x.ToString(), NumberStyles.Float | NumberStyles.AllowThousands | NumberStyles.AllowCurrencySymbol,
+                  (IFormatProvider)CultureInfo.CurrentCulture.GetFormat(typeof(NumberFormatInfo)));
+            }},
             {"char", (x => x == (object)string.Empty ? ' ' : Convert.ToChar(x))},
             {"date", (x => {
                if(x is string str) {

@@ -34,9 +34,8 @@ public class StreamingTests {
       using var config = new ConfigurationContainer().CreateScope(xml, new NullLogger());
       var process = config.Resolve<Process>();
       using var scope = new Container().CreateScope(process, new NullLogger());
-      var controller = scope.Resolve<IStreamingProcessController>();
-      Assert.IsInstanceOfType<IStreamingPipeline>(scope.ResolveNamed<IPipeline>(process.Entities[0].Key));
-      if (streaming) await controller.ExecuteStreamAsync(); else controller.Execute();
+      var controller = scope.Resolve<IProcessController>();
+      if (streaming) await controller.ExecuteAsync(); else controller.Execute();
       Assert.AreEqual(3, process.Entities[0].Rows.Count);
       Assert.AreEqual(true, process.Entities[0].Rows[0]["ValueValid"]);
       Assert.AreEqual(false, process.Entities[0].Rows[2]["ValueValid"]);
@@ -49,10 +48,10 @@ public class StreamingTests {
    [TestMethod]
    public async Task PullBasedReadDoesNotReadAheadAndEarlyExitDisposes() {
       var source = new Source();
-      using var pipeline = new DefaultPipeline(new NullOutputController(), Context());
+      using IPipeline pipeline = new DefaultPipeline(new NullOutputController(), Context());
       pipeline.Register((IRead)source);
       pipeline.Register(new CountingTransform(Context()));
-      await using (var iterator = pipeline.ReadStreamAsync().GetAsyncEnumerator()) {
+      await using (var iterator = pipeline.ReadAsync().GetAsyncEnumerator()) {
          Assert.AreEqual(0, source.ReadCount);
          Assert.IsTrue(await iterator.MoveNextAsync());
          Assert.AreEqual(1, source.ReadCount);
@@ -66,8 +65,8 @@ public class StreamingTests {
    [TestMethod]
    public async Task SequenceOverrideExpandsAndFinalizesOnce() {
       var source = new Source();
-      var operation = new SequenceTransform(Context());
-      var rows = await operation.OperateStreamAsync(source.ReadStreamAsync()).MaterializeAsync();
+      var operation = new AsyncSequenceTransform(Context());
+      var rows = await operation.OperateAsync(source.ReadAsync()).MaterializeAsync();
       Assert.AreEqual(1, operation.Starts);
       Assert.AreEqual(1, operation.Ends);
       Assert.AreEqual(7, rows.Count); // double three rows, then one final row
@@ -75,20 +74,19 @@ public class StreamingTests {
    }
 
    [TestMethod]
-   public async Task LegacyWriterIsCalledOnceWithTheWholeSequence() {
+   public void SequenceOverrideRequiresAnAsyncImplementation() {
       var source = new Source();
-      var writer = new LegacyWriter();
-      await ((IWrite)writer).WriteStreamAsync(source.ReadStreamAsync());
-      Assert.AreEqual(1, writer.Calls);
-      Assert.AreEqual(3, writer.Count);
-      Assert.IsTrue(source.Disposed);
+      IOperation operation = new SequenceTransform(Context());
+      var error = Assert.ThrowsExactly<InvalidOperationException>(() => operation.OperateAsync(source.ReadAsync()));
+      StringAssert.Contains(error.Message, nameof(IOperation.OperateAsync));
+      Assert.AreEqual(0, source.ReadCount);
    }
 
    [TestMethod]
    public async Task EnumerationTokenCancelsAndDisposes() {
       var source = new Source();
       using var token = new CancellationTokenSource();
-      await using (var iterator = ((IRead)source).ReadStreamAsync().GetAsyncEnumerator(token.Token)) {
+      await using (var iterator = ((IRead)source).ReadAsync().GetAsyncEnumerator(token.Token)) {
          Assert.IsTrue(await iterator.MoveNextAsync());
          token.Cancel();
          await Assert.ThrowsAsync<OperationCanceledException>(async () => await iterator.MoveNextAsync());
@@ -109,7 +107,7 @@ public class StreamingTests {
       using var controller = new ProcessController(new[] { pipeline }, Context());
       var post = new PostAction();
       controller.PostActions.Add(post);
-      await Assert.ThrowsAsync<InvalidOperationException>(() => controller.ExecuteStreamAsync());
+      await Assert.ThrowsAsync<InvalidOperationException>(() => controller.ExecuteAsync());
       Assert.IsTrue(source.Disposed);
       Assert.IsFalse(lifecycle.Ended);
       Assert.IsFalse(lifecycle.Updated);
@@ -119,7 +117,7 @@ public class StreamingTests {
    [TestMethod]
    public async Task BatchAdapterBoundsDemandAndKeepsOrder() {
       var source = new Source();
-      await using var batches = source.ReadStreamAsync().PartitionStreamAsync(2).GetAsyncEnumerator();
+      await using var batches = source.ReadAsync().PartitionAsync(2).GetAsyncEnumerator();
       Assert.IsTrue(await batches.MoveNextAsync());
       Assert.AreEqual(2, source.ReadCount);
       Assert.AreEqual(2, batches.Current.Count);
@@ -129,24 +127,21 @@ public class StreamingTests {
    }
 
    [TestMethod]
-   public void BuiltInOperationsDoNotFallBackToMaterializing() {
-      // BaseTransform/BaseValidate buffer the whole input for any subclass that overrides the
-      // sequence overload without providing a native stream. That is the right default for
-      // third-party subclasses, but no built-in operation should rely on it.
+   public void BuiltInSequenceOperationsImplementAsync() {
       var offenders = new List<string>();
       foreach (var type in typeof(BaseTransform).Assembly.GetTypes()) {
-         if (type.IsAbstract || !typeof(IOperateStream).IsAssignableFrom(type)) continue;
+         if (type.IsAbstract || !typeof(IOperation).IsAssignableFrom(type)) continue;
          var sequence = type.GetMethod("Operate", new[] { typeof(IEnumerable<IRow>) });
          if (sequence == null) continue;
          var declaring = sequence.DeclaringType;
          if (declaring == typeof(BaseTransform) || declaring == typeof(BaseValidate)) continue;
-         var stream = type.GetMethod(nameof(IOperateStream.OperateStreamAsync), new[] { typeof(IAsyncEnumerable<IRow>), typeof(CancellationToken) });
+         var stream = type.GetMethod(nameof(IOperation.OperateAsync), new[] { typeof(IAsyncEnumerable<IRow>), typeof(CancellationToken) });
          if (stream?.DeclaringType == typeof(BaseTransform) || stream?.DeclaringType == typeof(BaseValidate)) {
             offenders.Add(type.FullName ?? type.Name);
          }
       }
       Assert.AreEqual(0, offenders.Count,
-         "These operations override Operate(IEnumerable<IRow>) without a native OperateStreamAsync, so streaming buffers the whole input for them: "
+         "These operations override Operate(IEnumerable<IRow>) without implementing OperateAsync: "
          + string.Join(", ", offenders));
    }
 
@@ -154,17 +149,16 @@ public class StreamingTests {
    public async Task PreCanceledExecutionDoesNoWork() {
       var lifecycle = new Lifecycle();
       using var pipeline = new DefaultPipeline(lifecycle, Context());
-      await Assert.ThrowsAsync<OperationCanceledException>(() => pipeline.ExecuteStreamAsync(new CancellationToken(true)));
+      await Assert.ThrowsAsync<OperationCanceledException>(() => pipeline.ExecuteAsync(new CancellationToken(true)));
       Assert.IsFalse(lifecycle.Started);
    }
 
-   private sealed class Source : IRead, IReadStream {
+   private sealed class Source : IRead {
       public int ReadCount;
       public bool Disposed;
       public bool Fail;
       public IEnumerable<IRow> Read() => throw new AssertFailedException("Synchronous read selected");
-      public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) => throw new AssertFailedException("Obsolete read selected");
-      public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          try {
             for (var i = 0; i < 3; i++) {
                token.ThrowIfCancellationRequested();
@@ -179,7 +173,7 @@ public class StreamingTests {
    private sealed class CountingTransform(IContext context) : BaseTransform(context, "object") {
       public override IRow Operate(IRow row) => row;
    }
-   private sealed class SequenceTransform(IContext context) : BaseTransform(context, "object") {
+   private class SequenceTransform(IContext context) : BaseTransform(context, "object") {
       public int Starts, Ends;
       public override IRow Operate(IRow row) => throw new AssertFailedException("Single row overload selected");
       public override IEnumerable<IRow> Operate(IEnumerable<IRow> rows) {
@@ -189,16 +183,19 @@ public class StreamingTests {
          yield return new RowFactory(1, false, false).Create();
       }
    }
-   private sealed class LegacyWriter : IWrite {
-      public int Calls, Count;
-      public void Write(IEnumerable<IRow> rows) { Calls++; Count = rows.Count(); }
-      public Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) { Write(rows); return Task.CompletedTask; }
+   private sealed class AsyncSequenceTransform(IContext context) : SequenceTransform(context) {
+      public override async IAsyncEnumerable<IRow> OperateAsync(IAsyncEnumerable<IRow> rows,
+         [EnumeratorCancellation] CancellationToken token = default) {
+         foreach (var row in Operate(await rows.MaterializeAsync(token))) {
+            token.ThrowIfCancellationRequested();
+            yield return row;
+         }
+      }
    }
-   private sealed class Sink : IWrite, IWriteStream {
+   private sealed class Sink : IWrite {
       public bool Fail;
       public void Write(IEnumerable<IRow> rows) => throw new AssertFailedException();
-      public Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) => throw new AssertFailedException();
-      public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+      public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
          await foreach (var row in rows.WithCancellation(token)) if (Fail) throw new InvalidOperationException("write failure");
       }
    }

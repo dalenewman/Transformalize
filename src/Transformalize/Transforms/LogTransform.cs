@@ -30,6 +30,7 @@ namespace Transformalize.Transforms {
                 return;
             }
 
+            Context.Operation.PreservesFieldValue = true;
             switch (Context.Operation.Level) {
                 case "debug":
                     _logger = o => Context.Debug(() => $"{LastOperation()} => {o}");

@@ -33,12 +33,12 @@ public class StreamingReaderTests {
          var factory = new CountingFactory(context.RowCapacity);
          var readerFactory = new IndexReaderFactory(directoryFactory, writerFactory);
          using var reader = new LuceneReader(context, context.InputFields.Where(f => !f.System), new Transformalize.Providers.Lucene.SearcherFactory(readerFactory), analyzer, readerFactory, factory, ReadFrom.Input);
-         await using (var iterator = reader.ReadStreamAsync().GetAsyncEnumerator()) {
+         await using (var iterator = reader.ReadAsync().GetAsyncEnumerator()) {
             Assert.AreEqual(0, factory.Created);
             Assert.IsTrue(await iterator.MoveNextAsync());
             Assert.AreEqual(1, factory.Created);
          }
-         var rows = await reader.ReadStreamAsync().MaterializeAsync();
+         var rows = await reader.ReadAsync().MaterializeAsync();
          var field = context.InputFields.Single(f => f.Name == "Value");
          var expected = filtered ? new[] { "17" } : Enumerable.Range(0, 20).Where(i => i != 5).Select(i => i.ToString()).ToArray();
          CollectionAssert.AreEqual(expected, rows.Select(r => (string)r[field]).ToArray());

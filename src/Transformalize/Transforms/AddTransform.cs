@@ -50,9 +50,8 @@ namespace Transformalize.Transforms {
             }
 
             var input = MultipleInput();
-            var same = input.All(i => i.Type == input.First().Type);
-            if (same) {
-                var type = input.First().Type;
+            var type = Received(input[0]);
+            if (input.All(field => Received(field) == type)) {
                 switch (type) {
                     case "decimal":
                         Returns = "decimal";
@@ -127,7 +126,7 @@ namespace Transformalize.Transforms {
                         break;
                 }
             } else {
-                _transform = row => input.Sum(field => field.Type == "decimal" ? (decimal)row[field] : Convert.ToDecimal(row[field]));
+                _transform = row => input.Sum(field => Convert.ToDecimal(row[field]));
             }
         }
 

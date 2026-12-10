@@ -53,15 +53,32 @@ Required repository secrets:
 
 Run the **NuGet Publish** workflow manually and select:
 
-- package version
 - whether to publish to NuGet.org
 - whether to publish to MyGet
 
-The workflow always uploads generated `.nupkg` files as artifacts.
+The workflow reads the package versions from the projects and always uploads generated `.nupkg` files as artifacts. Turn off both publishing options to produce artifacts for local testing.
+
+## 2.0 preview packages
+
+Pack the preview to its own directory and use that directory as a local NuGet source for downstream testing. All Transformalize dependencies within the preview package set should resolve to `2.0.0-preview.1`.
+
+```bash
+./scripts/nuget-pack.sh --output-dir artifacts/nuget/2.0.0-preview.1
+```
+
+See the [2.0 async migration guide](async-streaming-migration.md) for the API changes.
+
+## Keep preview packages separate
+
+```bash
+./scripts/nuget-pack.sh --output-dir artifacts/nuget/2.0.0-preview.1 &&
+  ./scripts/nuget-push.sh --package-dir artifacts/nuget/2.0.0-preview.1 \
+    --source nuget --api-key-env NUGET_API_KEY
+```
 
 ## 1.5.0 streaming release
 
-All 63 SDK package projects use version `1.5.0`, including their Autofac wrappers. See the [streaming migration guide](async-streaming-migration.md) before opting applications into the new execution path.
+The 1.5.0 streaming release aligned package versions across providers and Autofac wrappers. See the [historical migration guide](async-streaming-migration.md#historical-150-migration-guide) for the opt-in API used in 1.5.x.
 
 To keep this release separate from older local packages:
 
@@ -70,4 +87,4 @@ To keep this release separate from older local packages:
 ./scripts/nuget-push.sh --package-dir artifacts/nuget/1.5.0 --source nuget --api-key-env NUGET_API_KEY --dry-run
 ```
 
-Remove `--dry-run` when ready to publish. The legacy non-SDK Oracle project is excluded from the packaging script.
+Remove `--dry-run` when ready to publish.

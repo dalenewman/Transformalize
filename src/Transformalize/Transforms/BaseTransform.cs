@@ -27,7 +27,7 @@ using Transformalize.Extensions;
 
 namespace Transformalize.Transforms {
 
-   public abstract class BaseTransform : ITransform, IOperateStream {
+   public abstract class BaseTransform : ITransform {
 
       private string _returns;
       private const StringComparison Sc = StringComparison.OrdinalIgnoreCase;
@@ -54,20 +54,14 @@ namespace Transformalize.Transforms {
       /// construction (loading a map, compiling a template, resolving a connection). Runs once per
       /// execution on both the synchronous and streaming paths, before any row is operated on, and
       /// may set <see cref="Run"/>. Prefer this over overriding <c>Operate(IEnumerable&lt;IRow&gt;)</c>:
-      /// a sequence override forces the whole input to be buffered on the streaming path.
+      /// override OperateAsync as well when implementing sequence-level behavior.
       /// </summary>
       protected virtual void Initialize() { }
 
-      public virtual IAsyncEnumerable<IRow> OperateStreamAsync(IAsyncEnumerable<IRow> rows,
+      public virtual IAsyncEnumerable<IRow> OperateAsync(IAsyncEnumerable<IRow> rows,
          CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
-         // A derived sequence overload may expand, aggregate, initialize or finalize rows.
-         // Only the unchanged base Select contract is safe to translate to per-row calls.
-         var sequenceMethod = GetType().GetMethod(nameof(Operate), new[] { typeof(IEnumerable<IRow>) });
-         if (sequenceMethod.DeclaringType != typeof(BaseTransform)) {
-            Context?.Warn($"Streaming fallback: materializing the whole input for {GetType().Name}. It overrides Operate(IEnumerable<IRow>) without a native OperateStreamAsync, so memory is not bounded.");
-            return MaterializeFallbackAsync(rows, token);
-         }
+         RequireAsyncSequenceOverride(typeof(BaseTransform));
          // Setup runs eagerly here, at composition time, so ordering matches the synchronous path.
          // A disabled transform is a pass-through and skips setup, which may rely on fields the
          // constructor left unset when it turned Run off.
@@ -76,12 +70,11 @@ namespace Transformalize.Transforms {
          return StreamAsync(rows, token);
       }
 
-      private async IAsyncEnumerable<IRow> MaterializeFallbackAsync(IAsyncEnumerable<IRow> rows,
-         [EnumeratorCancellation] CancellationToken token) {
-         var buffered = await rows.MaterializeAsync(token).ConfigureAwait(false);
-         foreach (var row in Operate(buffered)) {
-            token.ThrowIfCancellationRequested();
-            yield return row;
+      /// <summary>Checks that the synchronous sequence method matches this async implementation.</summary>
+      protected void RequireAsyncSequenceOverride(Type sequenceType) {
+         var sequenceMethod = GetType().GetMethod(nameof(Operate), new[] { typeof(IEnumerable<IRow>) });
+         if (sequenceMethod.DeclaringType != sequenceType) {
+            throw new InvalidOperationException($"{GetType().Name} overrides Operate(IEnumerable<IRow>) and must also implement OperateAsync.");
          }
       }
 
@@ -173,25 +166,26 @@ namespace Transformalize.Transforms {
       }
 
       public string Received() {
-         if (_received != null)
-            return _received;
+         return _received ?? (_received = Received(SingleInput()));
+      }
 
-         var index = Context.Field.Transforms.IndexOf(Context.Operation);
-         if (index <= 0) {
-            if (Context.Field.IsCalculated && Context.Operation.Parameters.Any()) {
-               _received = Context.Operation.Parameters.First().AsField(Context.Process).Type;
-               return _received;
-            }
+      protected string Received(Field input) {
+         return PreviousValueOperation(input)?.Returns ?? input.Type;
+      }
 
-            _received = SingleInput().Type;
-            return _received;
+      protected Operation PreviousValueOperation(Field input) {
+         if (!ReferenceEquals(input, Context.Field)) {
+            return null;
          }
 
-         var previous = Context.Field.Transforms[index - 1];
+         var transforms = Context.Field.Transforms;
+         for (var index = transforms.IndexOf(Context.Operation) - 1; index >= 0; index--) {
+            if (!transforms[index].PreservesFieldValue) {
+               return transforms[index];
+            }
+         }
 
-         _received = previous.Returns ?? SingleInput().Type;
-
-         return _received;
+         return null;
       }
 
       public bool IsLast() {
@@ -245,10 +239,11 @@ namespace Transformalize.Transforms {
 
       protected bool IsNotReceivingNumbers() {
          foreach (var field in MultipleInput()) {
-            if (!field.IsNumericType()) {
+            var type = Received(field);
+            if (!Constants.IsNumericType(type)) {
                Run = false;
                Error(
-                   $"The {Context.Operation.Method} method expects a numeric input, but is receiving a {field.Type} type from {field.Alias}.");
+                   $"The {Context.Operation.Method} method expects a numeric input, but is receiving a {type} type from {field.Alias}.");
                return true;
             }
          }

@@ -31,7 +31,7 @@ namespace Transformalize.Providers.Ado {
    /// <summary>
    /// A reader for an entity's input (source) or output (destination).
    /// </summary>
-   public class AdoReader : IReadStream, IReadInputKeysAndHashCodes, IReadOutputKeysAndHashCodes {
+   public class AdoReader : IReadInputKeysAndHashCodes, IReadOutputKeysAndHashCodes {
 
       private int _rowCount;
       private readonly IConnectionContext _context;
@@ -98,56 +98,22 @@ namespace Transformalize.Providers.Ado {
          }
       }
 
-   public async Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-
-         var results = new List<IRow>();
-
-         using (var cn = (DbConnection)_cf.GetConnection()) {
-            await cn.OpenAsync(token).ConfigureAwait(false);
-            var cmd = (DbCommand)cn.CreateCommand();
-
-            cmd.CommandTimeout = 0;
-            cmd.CommandType = CommandType.Text;
-            cmd.CommandText = CreateQuery();
-            _context.Debug(() => cmd.CommandText);
-
-            DbDataReader reader;
-            try {
-               reader = await cmd.ExecuteReaderAsync(CommandBehavior.SequentialAccess, token).ConfigureAwait(false);
-            } catch (DbException e) {
-               _context.Error($"Error reading data from {_connection.Name}, {_tableOrView}.");
-               _context.Error(e.Message);
-               return results;
-            }
-
-            using (reader) {
-               while (await reader.ReadAsync(token).ConfigureAwait(false)) {
-                  _rowCount++;
-                  results.Add(_rowCreator.Create(reader, _fields));
-               }
-            }
-
-            _context.Info("{0} from {1}", _rowCount, _connection.Name);
-         }
-
-         return results;
-      }
-      public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
          if (_connection.Buffer) {
             // Explicit buffering also closes the input connection before yielding output.
-            var buffered = await ReadUnbufferedStreamAsync(token).MaterializeAsync(token).ConfigureAwait(false);
+            var buffered = await ReadUnbufferedAsync(token).MaterializeAsync(token).ConfigureAwait(false);
             foreach (var row in buffered) {
                token.ThrowIfCancellationRequested();
                yield return row;
             }
          } else {
-            await foreach (var row in ReadUnbufferedStreamAsync(token).WithCancellation(token).ConfigureAwait(false)) {
+            await foreach (var row in ReadUnbufferedAsync(token).WithCancellation(token).ConfigureAwait(false)) {
                yield return row;
             }
          }
       }
-      private async IAsyncEnumerable<IRow> ReadUnbufferedStreamAsync([EnumeratorCancellation] CancellationToken token) {
+      private async IAsyncEnumerable<IRow> ReadUnbufferedAsync([EnumeratorCancellation] CancellationToken token) {
 
          token.ThrowIfCancellationRequested();
 

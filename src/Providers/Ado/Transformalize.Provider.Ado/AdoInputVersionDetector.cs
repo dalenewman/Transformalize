@@ -110,7 +110,7 @@ namespace Transformalize.Providers.Ado {
 
       public Task<Schema> GetSchemaAsync(Entity entity = null, CancellationToken token = default) { return Task.FromResult(GetSchema(entity)); }
       // Metadata-only provider: row reads are supplied by the separately registered entity reader.
-      public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) { return Task.FromResult(Read()); }
+      public IAsyncEnumerable<IRow> ReadAsync(CancellationToken token = default) => throw new NotImplementedException();
 
       private string CreateMaxVersionQuery() {
          var version = _context.Entity.GetVersionField();

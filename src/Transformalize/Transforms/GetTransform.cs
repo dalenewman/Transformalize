@@ -31,7 +31,7 @@ namespace Transformalize.Transforms {
             return;
          }
 
-         var lastOperation = LastOperation();
+         var lastOperation = PreviousValueOperation(SingleInput());
          if (lastOperation == null) {
             Error($"The get operation should receive an array. You may want proceed it with a split operation.");
             Run = false;

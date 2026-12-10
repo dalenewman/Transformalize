@@ -25,7 +25,7 @@ using Transformalize.Context;
 using Transformalize.Contracts;
 
 namespace Transformalize.Providers.Console {
-    public class ConsoleInputReader : IReadStream, IRead {
+    public class ConsoleInputReader : IRead {
 
         private readonly InputContext _input;
         private readonly IRowFactory _rowFactory;
@@ -72,7 +72,7 @@ namespace Transformalize.Providers.Console {
 
         }
 
-        public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+        public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
 
             token.ThrowIfCancellationRequested();
             if (_inputField == null) {
@@ -110,8 +110,5 @@ namespace Transformalize.Providers.Console {
         }
 
 
-        public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-            return Task.FromResult(Read());
-        }
     }
 }

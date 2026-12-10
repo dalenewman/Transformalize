@@ -26,7 +26,7 @@ using Transformalize.Contracts;
 
 namespace Transformalize.Impl {
 
-   public class ProcessController : IStreamingProcessController {
+   public class ProcessController : IProcessController {
 
       private readonly IEnumerable<IPipeline> _pipelines;
       private readonly IContext _context;
@@ -71,7 +71,9 @@ namespace Transformalize.Impl {
          }
       }
 
+
       public async Task ExecuteAsync(CancellationToken token = default) {
+         token.ThrowIfCancellationRequested();
          if (await PreExecuteAsync(token).ConfigureAwait(false)) {
             foreach (var entity in _pipelines) {
                _context.Debug(() => $"Initializing {entity.GetType().Name}");
@@ -83,25 +85,6 @@ namespace Transformalize.Impl {
                _context.Debug(() => $"Executing {entity.GetType().Name}");
                await entity.ExecuteAsync(token).ConfigureAwait(false);
             }
-            await PostExecuteAsync(token).ConfigureAwait(false);
-         } else {
-            _context.Error("Pre-Execute failed!");
-         }
-      }
-
-      public async Task ExecuteStreamAsync(CancellationToken token = default) {
-         token.ThrowIfCancellationRequested();
-         if (await PreExecuteAsync(token).ConfigureAwait(false)) {
-            foreach (var entity in _pipelines) {
-               _context.Debug(() => $"Initializing {entity.GetType().Name}");
-               if (!MayContinue(await entity.InitializeAsync(token).ConfigureAwait(false))) {
-                  return;
-               }
-            }
-            foreach (var entity in _pipelines) {
-               _context.Debug(() => $"Executing {entity.GetType().Name}");
-               await entity.ExecuteStreamAsync(token).ConfigureAwait(false);
-            }
             token.ThrowIfCancellationRequested();
             await PostExecuteAsync(token).ConfigureAwait(false);
          } else {
@@ -109,10 +92,10 @@ namespace Transformalize.Impl {
          }
       }
 
-      public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
          foreach (var pipeline in _pipelines) {
-            await foreach (var row in pipeline.ReadStreamAsync(token).WithCancellation(token).ConfigureAwait(false)) {
+            await foreach (var row in pipeline.ReadAsync(token).WithCancellation(token).ConfigureAwait(false)) {
                token.ThrowIfCancellationRequested();
                yield return row;
             }
@@ -138,11 +121,6 @@ namespace Transformalize.Impl {
          }
       }
 
-      public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-         // ReadAsync aggregates pipeline reads - since Read() uses yield return,
-         // we collect all results
-         return Task.FromResult(Read());
-      }
 
       private void PostExecute() {
          foreach (var action in PostActions) {

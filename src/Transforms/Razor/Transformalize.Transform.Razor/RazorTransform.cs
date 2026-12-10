@@ -99,15 +99,11 @@ namespace Transformalize.Transforms.Razor {
 
       }
 
-      public override async global::System.Collections.Generic.IAsyncEnumerable<IRow> OperateStreamAsync(
+      public override async global::System.Collections.Generic.IAsyncEnumerable<IRow> OperateAsync(
          global::System.Collections.Generic.IAsyncEnumerable<IRow> rows,
          [global::System.Runtime.CompilerServices.EnumeratorCancellation] global::System.Threading.CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
-         // A further-derived sequence override still needs the conservative adapter.
-         if (GetType().GetMethod(nameof(Operate), new[] { typeof(IEnumerable<IRow>) }).DeclaringType != typeof(RazorTransform)) {
-            await foreach (var row in base.OperateStreamAsync(rows, token).ConfigureAwait(false)) yield return row;
-            yield break;
-         }
+         RequireAsyncSequenceOverride(typeof(RazorTransform));
          if (!Run)
             yield break;
 
