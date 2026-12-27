@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0-preview.2]
+
+### Security
+
+- Updated `System.Text.Json` to **10.0.16** in the JSON and GeoJSON providers, the JSON transform, and the Elasticsearch and SQL Server providers. Their Autofac packages bring in the patched versions. This addresses [CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg) and [CVE-2026-136570](https://github.com/dotnet/runtime/security/advisories/GHSA-mr7c-36pq-2g89).
+- Updated the core, Autofac container, and CLI to Cfg-NET **1.0.2**. The CLI's YAML parser now uses YamlDotNet **18.1.2**, which fixes the denial-of-service vulnerability in [GHSA-r5w3-c3gf-w53h](https://github.com/advisories/GHSA-r5w3-c3gf-w53h).
+
+### Fixed
+
+- Elasticsearch facet filters default to `_key` on Elasticsearch 6 and later and `_term` on older versions. On Elasticsearch 6 and later, explicit `_term` settings are mapped to `_key`. Other explicit ordering settings are preserved.
+
+### Changed
+
+- Bumped `Transformalize`, the Elasticsearch, GeoJSON, JSON, and SQL Server providers, the JSON transform, and their Autofac packages to **2.0.0-preview.2**.
+- Bumped the CLI and its Docker publish tags to **2.0.0-preview.2**.
+- Aligned `Microsoft.Bcl.AsyncInterfaces` in `Transformalize` with the **10.0.16** dependency required by `System.Text.Json`.
+
 ## [2.0.0-preview.1]
 
 ### Changed

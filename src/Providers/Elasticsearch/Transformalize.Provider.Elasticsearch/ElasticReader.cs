@@ -280,7 +280,11 @@ namespace Transformalize.Providers.Elasticsearch {
 
                   writer.WritePropertyName("order");
                   writer.WriteStartObject();
-                  writer.WritePropertyName(filter.OrderBy);
+                  var orderBy = filter.OrderBy;
+                  if (string.IsNullOrWhiteSpace(orderBy) || orderBy == "_term") {
+                     orderBy = _version.Major >= 6 ? "_key" : "_term";
+                  }
+                  writer.WritePropertyName(orderBy);
                   writer.WriteStringValue(filter.Order);
                   writer.WriteEndObject(); //order
 

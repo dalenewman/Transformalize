@@ -82,7 +82,7 @@ namespace Transformalize.Configuration {
       [Cfg(value = 100)]
       public int Size { get; set; }
 
-      [Cfg(value = "_term")]
+      [Cfg]
       public string OrderBy { get; set; }
 
       [Cfg(value = "asc", domain = "asc,desc", toLower = true)]

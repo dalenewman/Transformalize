@@ -1,0 +1,31 @@
+<cfg name="SacramentoElasticsearchReport" read-only="true">
+  <parameters>
+    <add name="ElasticPassword" env="TFL_SACRAMENTO_ELASTIC_PASSWORD" />
+  </parameters>
+
+  <connections>
+    <add name="input" provider="elasticsearch" server="localhost" port="50423"
+         index="sacramento-crime" version="8.12.0" use-ssl="true" user="elastic" password="@[ElasticPassword]"
+         certificate-fingerprint="644361FC288D0737CE8C40C0253ACD0C57F51AC20D368D8D3A1E9CDB900828F9" />
+  </connections>
+
+  <entities>
+    <add name="SacramentoCrime" input="input" page="1" size="10">
+      <filter>
+        <add field="district" type="facet" value="@[district]" order-by="_key" />
+        <add field="beat" type="facet" value="@[beat]" order-by="_key" />
+        <add field="month" type="facet" value="@[month]" order-by="_key" />
+      </filter>
+      <fields>
+        <add name="id" type="int" primary-key="true" output="false" />
+        <add name="cdatetime" type="datetime" label="Date" />
+        <add name="address" label="Address" sortable="false" />
+        <add name="district" label="District" parameter="facets" />
+        <add name="beat" label="Beat" parameter="facet" />
+        <add name="month" label="Month" parameter="facet" />
+        <add name="crimedescr" label="Description" sortable="false" />
+        <add name="search_text" label="Search" length="max" parameter="search" output="false" sortable="false" />
+      </fields>
+    </add>
+  </entities>
+</cfg>

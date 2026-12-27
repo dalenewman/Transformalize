@@ -4,6 +4,7 @@ using System.Text.Json;
 using Elastic.Transport;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using StreamingTestSupport;
+using Transformalize.Configuration;
 using Transformalize.Contracts;
 using Transformalize.Extensions;
 using Transformalize.Providers.Elasticsearch;
@@ -77,6 +78,39 @@ public class StreamingReaderTests {
       Assert.AreEqual(1000, actual.Count);
       for (var i = 0; i < expected.Length; i++)
          foreach (var field in context.InputFields.Where(f => !f.System)) Assert.AreEqual(expected[i][field], actual[i][field]);
+   }
+
+   [TestMethod]
+   [DataRow("5.6.16", null, "_term")]
+   [DataRow("6.0.0", null, "_key")]
+   [DataRow("8.12.0", null, "_key")]
+   [DataRow("8.12.0", "", "_key")]
+   [DataRow("8.12.0", "_term", "_key")]
+   [DataRow("8.12.0", "_key", "_key")]
+   [DataRow("8.12.0", "_count", "_count")]
+   [DataRow("8.12.0", "metrics.max", "metrics.max")]
+   public void FacetOrderUsesTheKeySupportedByTheServer(string version, string? orderBy, string expectedOrderBy) {
+      var context = Setup.Context("page='1' size='1'");
+      context.Connection.Version = version;
+      context.Connection.Index = "rows";
+      var field = context.InputFields.Single(f => f.Name == "Value");
+      var filter = new Filter { Type = "facet", Field = field.Name, LeftField = field, Key = "value_facet", Order = "desc" };
+      Assert.IsTrue(string.IsNullOrEmpty(filter.OrderBy));
+      if (orderBy != null) {
+         filter.OrderBy = orderBy;
+      }
+      context.Entity.Filter.Add(filter);
+
+      var total = version.StartsWith("8.", StringComparison.Ordinal) ? "{\"value\":0}" : "0";
+      var json = $"{{\"hits\":{{\"total\":{total},\"hits\":[]}}}}";
+      var invoker = new InMemoryRequestInvoker(Encoding.UTF8.GetBytes(json), 200);
+      var transport = new DistributedTransport(new TransportConfiguration(new SingleNodePool(new Uri("http://localhost:9200")), invoker));
+      var reader = new ElasticReader(context, new[] { field }, transport, new CountingFactory(context.RowCapacity), ReadFrom.Input);
+      Assert.AreEqual(0, reader.Read().Count());
+
+      using var query = JsonDocument.Parse(context.Entity.Query);
+      var order = query.RootElement.GetProperty("aggs").GetProperty("value_facet").GetProperty("terms").GetProperty("order");
+      Assert.AreEqual("desc", order.GetProperty(expectedOrderBy).GetString());
    }
 
    private sealed class Pages : InMemoryRequestInvoker, IRequestInvoker {
