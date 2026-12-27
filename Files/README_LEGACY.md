@@ -662,22 +662,9 @@ info  | NorthWind |               | Time elapsed: 00:00:00.74
 Using the version, Transformalize picked up the one change in *Customers*.  Since this 
 customer has purchased 35 items (in *Order Details*), the flat table is updated as well.
 
-#### Scheduling Incrementals
+#### Scheduling Incremental
 
-Most likely, you'll want to schedule incremantals so that the de-normalized data is current. 
-Transformalize uses [Quartz.NET](https://www.quartz-scheduler.net) for this. Add this next 
-bit to your arrangement: 
-
-```xml
-<schedule>
-   <add name="every 3 seconds" cron="0/3 * * * * ?" mode="default" />
-</schedule>
-```
-
-This runs an incremental every five seconds until you press **`CTRL-C`**.  If you 
-want to run Transformalize as a service, I recommend using [NSSM](https://nssm.cc).
-
-![Scheduler](https://raw.githubusercontent.com/dalenewman/Transformalize/master/Files/Demo/scheduler.gif "Scheduler")
+Use cron or another external scheduler to run `tfl -a /path/to/NorthWind.xml` periodically and keep the denormalized data current.
 
 ### Transformations to Make Life Easier
 

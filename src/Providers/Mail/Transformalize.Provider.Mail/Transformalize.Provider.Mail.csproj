@@ -3,12 +3,12 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <AssemblyName>Transformalize.Provider.Mail</AssemblyName>
     <RootNamespace>Transformalize.Providers.Mail</RootNamespace>
-    <Version>1.5.0</Version>
-    <FileVersion>1.5.0</FileVersion>
-    <AssemblyVersion>1.5.0</AssemblyVersion>
+    <Version>2.0.0-preview.1</Version>
+    <FileVersion>2.0.0.0</FileVersion>
+    <AssemblyVersion>2.0.0.0</AssemblyVersion>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="MailKit" Version="4.17.0" />
+    <PackageReference Include="MailKit" Version="4.18.2" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../Transformalize/Transformalize.csproj" />

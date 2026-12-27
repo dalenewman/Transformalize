@@ -19,7 +19,7 @@ public class StreamingReaderTests {
    [DataRow(true)]
    public async Task ReaderUsesAsyncIoAndDisposesOnEarlyExit(bool keys) {
       var fixture = Create(keys);
-      await using (var enumerator = fixture.Reader.ReadStreamAsync().GetAsyncEnumerator()) {
+      await using (var enumerator = fixture.Reader.ReadAsync().GetAsyncEnumerator()) {
          Assert.IsFalse(fixture.Connection.Opened);
          Assert.IsTrue(await enumerator.MoveNextAsync());
          Assert.IsTrue(fixture.Connection.Opened);
@@ -35,7 +35,7 @@ public class StreamingReaderTests {
    [TestMethod]
    public async Task ExplicitBufferClosesConnectionBeforeFirstRow() {
       var fixture = Create(false, true);
-      await using var enumerator = fixture.Reader.ReadStreamAsync().GetAsyncEnumerator();
+      await using var enumerator = fixture.Reader.ReadAsync().GetAsyncEnumerator();
       Assert.IsTrue(await enumerator.MoveNextAsync());
       Assert.IsTrue(fixture.Connection.WasDisposed);
       Assert.IsTrue(fixture.Connection.Command.Reader.IsClosed);
@@ -45,7 +45,7 @@ public class StreamingReaderTests {
    public async Task CancellationReleasesAllResources() {
       var fixture = Create(false);
       using var token = new CancellationTokenSource();
-      await using (var enumerator = fixture.Reader.ReadStreamAsync().GetAsyncEnumerator(token.Token)) {
+      await using (var enumerator = fixture.Reader.ReadAsync().GetAsyncEnumerator(token.Token)) {
          Assert.IsTrue(await enumerator.MoveNextAsync());
          token.Cancel();
          await Assert.ThrowsAsync<OperationCanceledException>(async () => await enumerator.MoveNextAsync());
@@ -59,12 +59,12 @@ public class StreamingReaderTests {
    public async Task QueryFailurePropagatesAndDisposesCommandAndConnection() {
       var fixture = Create(false);
       fixture.Connection.Command.Fail = true;
-      await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Reader.ReadStreamAsync().MaterializeAsync());
+      await Assert.ThrowsAsync<InvalidOperationException>(() => fixture.Reader.ReadAsync().MaterializeAsync());
       Assert.IsTrue(fixture.Connection.WasDisposed);
       Assert.IsTrue(fixture.Connection.Command.WasDisposed);
    }
 
-   private static (IReadStream Reader, FakeConnection Connection) Create(bool keys, bool buffer = false) {
+   private static (IRead Reader, FakeConnection Connection) Create(bool keys, bool buffer = false) {
       var connection = new Connection { Name = "input", Provider = "sqlserver", Buffer = buffer };
       var field = new Field { Name = "Value", Alias = "Value", Type = "int", Index = 0, MasterIndex = 0 };
       var entity = new Entity { Name = "Rows", Alias = "Rows", Input = "input", Query = "select Value from Rows", Fields = new() { field } };
@@ -73,7 +73,7 @@ public class StreamingReaderTests {
       var cn = new FakeConnection();
       var factory = new FakeFactory(cn);
       var rows = new RowFactory(1, false, false);
-      IReadStream reader = keys ? new AdoReader(context, new[] { field }, factory, rows, ReadFrom.Input)
+      IRead reader = keys ? new AdoReader(context, new[] { field }, factory, rows, ReadFrom.Input)
          : new AdoInputReader(context, new[] { field }, factory, rows);
       return (reader, cn);
    }

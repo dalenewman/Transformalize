@@ -29,7 +29,7 @@ using Field = Transformalize.Configuration.Field;
 using LuceneField = Lucene.Net.Documents.Field;
 
 namespace Transformalize.Providers.Lucene {
-   public class LuceneWriter : IWriteStream, IWrite, IDisposable {
+   public class LuceneWriter : IWrite, IDisposable {
 
       private readonly IndexWriterFactory _writerFactory;
       private readonly SearcherFactory _searcherFactory;
@@ -111,9 +111,8 @@ namespace Transformalize.Providers.Lucene {
          }
       }
 
-      public Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) { Write(rows); return Task.CompletedTask; }
 
-      public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+      public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
          var tflKey = _output.Entity.TflKey();
          var searcher = _searcherFactory.Create();
          // The index writer stays open for the whole enumeration and commits once at the end.

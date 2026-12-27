@@ -68,7 +68,7 @@ namespace Transformalize.Contracts {
         /// </summary>
         /// <param name="rows"></param>
         void Write(IEnumerable<IRow> rows);
-        Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default);
+        Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default);
 
         /// <summary>
         /// When delete is enabled, you must determine what needs to be deleted, and then MARK them as deleted, TflDeleted = true
@@ -78,7 +78,6 @@ namespace Transformalize.Contracts {
 
         // Read all primary key, TflHashCode, and TflDeleted (support for delete)
         IEnumerable<IRow> ReadKeys();
-        Task<IEnumerable<IRow>> ReadKeysAsync(CancellationToken token = default);
 
         /// <summary>
         /// Given the input (or most likely a batch of input)
@@ -88,7 +87,6 @@ namespace Transformalize.Contracts {
         /// <param name=""></param>
         /// <returns></returns>
         IEnumerable<IRow> Match(IEnumerable<IRow> rows);
-        Task<IEnumerable<IRow>> MatchAsync(IEnumerable<IRow> rows, CancellationToken token = default);
 
     }
 }

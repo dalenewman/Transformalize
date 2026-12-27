@@ -31,7 +31,7 @@ using System.Threading.Tasks;
 
 namespace Transformalize.Providers.Ado {
 
-   public class AdoOutputProvider : IOutputProvider, IWriteStream {
+   public class AdoOutputProvider : IOutputProvider {
 
       private readonly OutputContext _context;
       private readonly IConnectionFactory _cf;
@@ -328,15 +328,10 @@ namespace Transformalize.Providers.Ado {
       }
 
       public Task InitializeAsync(CancellationToken token = default) { Initialize(); return Task.CompletedTask; }
-      public Task<IEnumerable<IRow>> MatchAsync(IEnumerable<IRow> rows, CancellationToken token = default) { return Task.FromResult(Match(rows)); }
-      public Task<IEnumerable<IRow>> ReadKeysAsync(CancellationToken token = default) { return Task.FromResult(ReadKeys()); }
       public Task StartAsync(CancellationToken token = default) { Start(); return Task.CompletedTask; }
 
-      public async Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) {
-         await _writer.WriteAsync(rows, token).ConfigureAwait(false);
-      }
-      public Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
-         return _writer.WriteStreamAsync(rows, token);
+      public Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+         return _writer.WriteAsync(rows, token);
       }
 
    }

@@ -1,4 +1,25 @@
-# Migrating to asynchronous streaming in 1.5.0
+# Migrating the async row API to 2.0
+
+`2.0.0-preview.1` moves the 1.5 streaming implementation onto the standard interfaces. Upgrade the `Transformalize*` packages in your application together, including provider and Autofac packages, and rebuild custom components against the same version. The synchronous `Read`, `Write`, `Operate`, and `Execute` entry points are still available.
+
+| 1.5 API | 2.0 API |
+| --- | --- |
+| `ReadStreamAsync(token)` or `await ReadAsync(token)` | Use `await foreach (var row in reader.ReadAsync(token))`. For a list, use `await reader.ReadAsync(token).MaterializeAsync(token)`. |
+| `WriteStreamAsync(rows, token)` or `WriteAsync(IEnumerable<IRow>, token)` | Use `WriteAsync(IAsyncEnumerable<IRow>, token)`. Convert a synchronous sequence explicitly with `rows.AsAsyncEnumerable(token)`. |
+| `OperateStreamAsync(rows, token)` | Use `OperateAsync(rows, token)` on `IOperation`. |
+| `ExecuteStreamAsync(token)` or `ExecuteAsync(token)` | Use `await ExecuteAsync(token)` on `IPipeline` or `IProcessController` to run the streaming pipeline. |
+| `PartitionStreamAsync(size, token)` | Use `PartitionAsync(size, token)`. |
+| `IReadStream`, `IWriteStream`, `IOperateStream`, `IExecuteStream`, `IStreamingPipeline`, `IStreamingProcessController` | Implement or resolve the standard interfaces. Use `IExecute` for the execution contract and update Autofac registrations that use the retired interfaces. |
+
+`MaterializeAsync`, `AsAsyncEnumerable`, and `PartitionAsync` are in `Transformalize.Extensions`. A read holds its resources for the lifetime of enumeration, so keep the execution scope open during `await foreach` and dispose manually acquired enumerators with `await using`. `ReadAsync` reads rows only. `ExecuteAsync` runs process and output lifecycle actions. Preserve explicit ADO `buffer=true` when the input connection must close before writing begins. Database batches can commit before a later batch fails.
+
+SQLite automatically buffers input when both connections use the same database path or either connection uses a SQLite URI or `|DataDirectory|` alias. Set `buffer=true` on the input if different filesystem links point to the same database.
+
+Custom row-by-row operations can inherit `OperateAsync` and use `Initialize()` for one-time setup. When a custom transform or validator overrides `Operate(IEnumerable<IRow>)`, also override `OperateAsync` to preserve its sequence-level behavior. If the operation genuinely requires the whole input, call `MaterializeAsync` explicitly in that override. Metadata methods and bounded ADO key matching still use their existing task-based contracts. The unused async `ReadKeysAsync`, `MatchAsync`, and `IRunTimeRun.RunAsync` members were removed.
+
+For OrchardCore.Transformalize, migrate the arrangement services and modifiers to `ExecuteAsync`, update custom readers and writers, and pass the request cancellation token through export. In Junk Drawer, explicitly materialize the controller's `ReadAsync` sequence where `ModernReader` returns an array. Test both applications with the same preview package versions.
+
+# Historical 1.5.0 migration guide
 
 Version **1.5.0** adds opt-in asynchronous row streaming. All packable Transformalize projects, including provider, transform, logging, and Autofac packages, use this version. This is a minor release: existing contracts remain implementable, synchronous execution stays supported, and the existing buffered execution entry point remains available.
 
@@ -142,4 +163,4 @@ Validated on .NET 10 / macOS ARM64, 2026-09-11:
 
 Regression tests also verify first-row delivery before EOF without creating later row objects, non-seekable JSON input, BOM/unicode parity, malformed JSON tails, search-page demand, scroll cleanup, and Lucene hit IDs/deleted documents.
 
-This validation establishes behavior and bounded pull demand, not a throughput or peak-memory benchmark. The legacy non-SDK Oracle project is not part of the package build.
+This validation establishes behavior and bounded pull demand, not a throughput or peak-memory benchmark.

@@ -2,7 +2,7 @@
 
 This document describes the high-level architecture of Transformalize.
 
-For a possible future extension, see the [asynchronous ETL streaming proposal](async-streaming-proposal.md), which discusses reducing async input buffering and adding optional streaming contracts.
+The asynchronous ETL pipeline streams rows through `ReadAsync`, `OperateAsync`, `WriteAsync`, and `ExecuteAsync`. See the [2.0 migration guide](async-streaming-migration.md) for the current contracts and the [original proposal](async-streaming-proposal.md) for the 1.5 design.
 
 ## Overview
 

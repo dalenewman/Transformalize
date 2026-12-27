@@ -32,7 +32,7 @@ namespace Transformalize.Transforms {
 
          Context.Operation.ProducesArray = true;
 
-         var lastOperation = LastOperation();
+         var lastOperation = PreviousValueOperation(SingleInput());
          if (lastOperation == null) {
             Error($"The sort operation should receive an array. You may want proceed it with a split operation.");
             Run = false;

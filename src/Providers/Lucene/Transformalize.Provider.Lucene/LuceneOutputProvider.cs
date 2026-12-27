@@ -99,12 +99,10 @@ namespace Transformalize.Providers.Lucene {
       public IEnumerable<IRow> Match(IEnumerable<IRow> rows) {
          throw new NotImplementedException();
       }
-      public Task<IEnumerable<IRow>> MatchAsync(IEnumerable<IRow> rows, CancellationToken token = default) { return Task.FromResult(Match(rows)); }
 
       public IEnumerable<IRow> ReadKeys() {
          throw new NotImplementedException();
       }
-      public Task<IEnumerable<IRow>> ReadKeysAsync(CancellationToken token = default) { return Task.FromResult(ReadKeys()); }
 
       public void Start() {
          throw new NotImplementedException();
@@ -114,7 +112,7 @@ namespace Transformalize.Providers.Lucene {
       public void Write(IEnumerable<IRow> rows) {
          throw new NotImplementedException();
       }
-      public Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) { Write(rows); return Task.CompletedTask; }
+      public Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) => throw new NotImplementedException();
 
       public void Dispose() {
          if (_searcher != null) {

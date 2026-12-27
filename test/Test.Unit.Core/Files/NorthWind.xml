@@ -4,7 +4,6 @@
      environment="test"
      max-memory="52 mb">
 
-  <!-- schedule="0/10 * 3-23 ? * MON-SAT *" -->
   <environments >
     <add name="prod">
       <parameters>

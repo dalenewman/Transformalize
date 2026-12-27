@@ -21,7 +21,7 @@ using System.Threading.Tasks;
 using Transformalize.Contracts;
 
 namespace Transformalize.Providers.Trace {
-    public class TraceWriter : IWriteStream, IWrite {
+    public class TraceWriter : IWrite {
         private readonly ISerialize _serializer;
 
         public TraceWriter(ISerialize serializer) {
@@ -34,12 +34,8 @@ namespace Transformalize.Providers.Trace {
             }
         }
 
-        public Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) {
-            Write(rows);
-            return Task.CompletedTask;
-        }
 
-        public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+        public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
             await foreach (var row in rows.WithCancellation(token).ConfigureAwait(false)) {
                 token.ThrowIfCancellationRequested();
                 System.Diagnostics.Trace.WriteLine(_serializer.Serialize(row));

@@ -27,7 +27,7 @@ using System.Threading.Tasks;
 
 namespace Transformalize.Providers.Elasticsearch {
 
-    public class ElasticPartialUpdater : IWriteStream, IDelete, IWrite {
+    public class ElasticPartialUpdater : IDelete, IWrite {
 
         readonly ITransport _client;
         readonly Configuration.Field[] _fields;
@@ -68,15 +68,8 @@ namespace Transformalize.Providers.Elasticsearch {
             }
         }
 
-        public async Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) {
-            foreach (var row in rows) {
-                var id = string.Concat(_context.OutputFields.Where(f => f.PrimaryKey).Select(f => row[f]));
-                var asyncWriteUpdatePath = new EndpointPath(HttpMethod.POST, $"/{_index}/_update/{id}");
-                await _client.RequestAsync<DynamicResponse>(in asyncWriteUpdatePath, PostData.String(JsonSerializer.Serialize(row.ToExpandoObject(_fields))), token).ConfigureAwait(false);
-            }
-        }
 
-        public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+        public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
             await foreach (var row in rows.WithCancellation(token).ConfigureAwait(false)) {
                 token.ThrowIfCancellationRequested();
                 var id = string.Concat(_context.OutputFields.Where(f => f.PrimaryKey).Select(f => row[f]));

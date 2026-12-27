@@ -30,7 +30,7 @@ using System.Threading.Tasks;
 
 namespace Transformalize.Providers.Elasticsearch {
 
-    public class ElasticQueryReader : IReadStream, IRead {
+    public class ElasticQueryReader : IRead {
 
         readonly ITransport _client;
         private readonly IRowFactory _rowFactory;
@@ -74,7 +74,7 @@ namespace Transformalize.Providers.Elasticsearch {
             return results;
         }
 
-        public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+        public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
          _context.Debug(() => _context.Entity.Query);
          var path = new EndpointPath(HttpMethod.POST, "/_search");
@@ -146,20 +146,5 @@ namespace Transformalize.Providers.Elasticsearch {
       }
 
 
-        public async Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-            _context.Debug(() => _context.Entity.Query);
-            var asyncSearchPath = new EndpointPath(HttpMethod.POST, "/_search");
-            var response = await _client.RequestAsync<DynamicResponse>(in asyncSearchPath, PostData.String(_context.Entity.Query), token).ConfigureAwait(false);
-
-            if (response.ApiCallDetails.HasSuccessfulStatusCode) {
-                if (response.Body != null && response.Body["aggregations"].HasValue) {
-                    return Flatten("aggregations", response.Body["aggregations"].Value);
-                }
-                _context.Warn("An elastic query should return aggregations, but yours does not.");
-            } else {
-                _context.Error(response.ApiCallDetails.DebugInformation.Replace("{", "{{").Replace("}", "}}"));
-            }
-            return new IRow[0];
-        }
     }
 }

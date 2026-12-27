@@ -28,7 +28,7 @@ using Transformalize.Nulls;
 
 namespace Transformalize.Impl {
 
-   public class ParameterRowReader : IReadStream, IRead {
+   public class ParameterRowReader : IRead {
 
       private readonly IContext _context;
       private readonly IRead _parentReader;
@@ -157,14 +157,14 @@ namespace Transformalize.Impl {
 
       }
 
-      public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
          IRow row;
-         await using (var source = _parentReader.ReadStreamAsync(token).GetAsyncEnumerator(token)) {
+         await using (var source = _parentReader.ReadAsync(token).GetAsyncEnumerator(token)) {
             row = await source.MoveNextAsync().ConfigureAwait(false) ? source.Current : null;
          }
          if (row == null) {
-            await using var fallback = _defaultRowReader.ReadStreamAsync(token).GetAsyncEnumerator(token);
+            await using var fallback = _defaultRowReader.ReadAsync(token).GetAsyncEnumerator(token);
             if (!await fallback.MoveNextAsync().ConfigureAwait(false)) yield break;
             row = fallback.Current;
          }
@@ -248,8 +248,5 @@ namespace Transformalize.Impl {
          yield return row;
       }
 
-      public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-         return Task.FromResult(Read());
-      }
    }
 }

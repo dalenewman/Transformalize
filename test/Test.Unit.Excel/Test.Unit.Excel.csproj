@@ -1,4 +1,4 @@
-<Project Sdk="MSTest.Sdk/4.1.0">
+<Project Sdk="MSTest.Sdk/4.5.3">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -12,10 +12,6 @@
     <AssemblyVersion>0.12.3</AssemblyVersion>
   </PropertyGroup>
 
-
-  <ItemGroup>
-    <PackageReference Include="System.Drawing.Common" Version="10.0.5" />
-  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../../src/Containers/Autofac/Autofac.csproj" />

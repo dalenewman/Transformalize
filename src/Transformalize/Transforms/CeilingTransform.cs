@@ -34,7 +34,7 @@ namespace Transformalize.Transforms {
          }
 
          var input = SingleInput();
-         switch (input.Type) {
+         switch (Received()) {
             case "decimal":
                Returns = "decimal";
                _transform = row => Math.Ceiling((decimal)row[input]);

@@ -30,7 +30,7 @@ using Transformalize.Transforms;
 
 namespace Transformalize.Providers.Internal {
 
-   public class InternalParameterReader : IReadStream, IRead {
+   public class InternalParameterReader : IRead {
 
       private readonly InputContext _input;
       private readonly IRowFactory _rowFactory;
@@ -84,7 +84,7 @@ namespace Transformalize.Providers.Internal {
       }
 
       /// <summary>Streams rows without a result list. The underlying source API is synchronous.</summary>
-      public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
          using (var rows = Read().GetEnumerator()) {
             while (true) {
@@ -96,9 +96,6 @@ namespace Transformalize.Providers.Internal {
          await Task.CompletedTask.ConfigureAwait(false);
       }
 
-      public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-         return Task.FromResult(Read());
-      }
 
       public object GetVersion() {
          return null;

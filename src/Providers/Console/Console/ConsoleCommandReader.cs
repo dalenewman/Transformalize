@@ -27,7 +27,7 @@ using Transformalize.Contracts;
 using Transformalize.Impl;
 
 namespace Transformalize.Providers.Console {
-   public class ConsoleCommandReader : IReadStream, IRead {
+   public class ConsoleCommandReader : IRead {
       private readonly InputContext _input;
       private readonly IRowFactory _rowFactory;
       private readonly IField _inputField;
@@ -93,7 +93,7 @@ namespace Transformalize.Providers.Console {
 
       }
 
-      public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
          if (_inputField == null) { _input.Error("You must have one input field for console provider input."); yield break; }
          using var process = new Process {
@@ -128,9 +128,6 @@ namespace Transformalize.Providers.Console {
          }
       }
 
-      public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-         return Task.FromResult(Read());
-      }
 
    }
 }

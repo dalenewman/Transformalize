@@ -27,7 +27,7 @@ using Transformalize.Context;
 using Transformalize.Contracts;
 
 namespace Transformalize.Providers.File {
-    public class FileSystemReader : IReadStream, IReadInputKeysAndHashCodes {
+    public class FileSystemReader : IReadInputKeysAndHashCodes {
 
         private readonly InputContext _input;
         private readonly IRowFactory _rowFactory;
@@ -107,7 +107,7 @@ namespace Transformalize.Providers.File {
         }
 
       /// <summary>Streams rows without a result list. The underlying source API is synchronous.</summary>
-      public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
          using (var rows = Read().GetEnumerator()) {
             while (true) {
@@ -119,8 +119,5 @@ namespace Transformalize.Providers.File {
          await Task.CompletedTask.ConfigureAwait(false);
       }
 
-        public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-            return Task.FromResult(Read());
-        }
     }
 }

@@ -35,6 +35,7 @@ namespace Transformalize.Transforms {
          }
 
          Run = false; // by default, it is not actually running a transform, it's just creating parameters for the next operation
+         Context.Operation.PreservesFieldValue = true;
 
          if (IsMissing(Context.Operation.Value)) {
             Error("The copy transform requires at least one parameter.");
@@ -77,9 +78,10 @@ namespace Transformalize.Transforms {
             } else {
                // simple copy
                if (Context.Entity.TryGetField(Context.Operation.Value, out _singleInput)) {
-                  Returns = _singleInput.Type;
+                  Returns = Received(_singleInput);
                   if (nextOperation == null || isValidator) {
                      Run = true;
+                     Context.Operation.PreservesFieldValue = ReferenceEquals(_singleInput, Context.Field);
                      _transform = (row) => {
                         row[Context.Field] = row[_singleInput];
                         return row;

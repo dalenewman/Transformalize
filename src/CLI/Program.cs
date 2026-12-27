@@ -148,9 +148,10 @@ namespace Transformalize.Cli {
 
       static void Run(RunOptions options) {
 
-         IPipelineLogger logger = options.LogFormat == "json"
+         using var jsonLogger = options.LogFormat == "json"
             ? new MsLogPipelineLogger(options.LogLevel, jsonFormat: true)
-            : new ConsoleLogger(options.LogLevel);
+            : null;
+         IPipelineLogger logger = jsonLogger is null ? new ConsoleLogger(options.LogLevel) : jsonLogger;
 
          var operations = new List<Autofac.Core.IModule> {
             new JintTransformModule(),
@@ -196,6 +197,11 @@ namespace Transformalize.Cli {
                   context.Error(error);
                }
                Environment.Exit(1);
+            }
+
+            if (!process.Enabled) {
+               new PipelineContext(logger, process).Warn("Process is disabled. Skipping execution.");
+               return;
             }
 
             var providers = new List<Autofac.Core.IModule> {

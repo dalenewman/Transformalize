@@ -22,7 +22,7 @@ using Transformalize.Contracts;
 
 namespace Transformalize.Nulls {
 
-    public class NullWriter : IWriteStream, IWrite {
+    public class NullWriter : IWrite {
         readonly IContext _context;
         readonly bool _log;
 
@@ -39,12 +39,8 @@ namespace Transformalize.Nulls {
                 _context.Info("Null writing...");
         }
 
-        public Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) {
-            Write(rows);
-            return Task.CompletedTask;
-        }
 
-        public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+        public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
             if (_log)
                 _context.Info("Null writing...");
             // The stream is still drained, so upstream side effects and counters happen as they would otherwise.

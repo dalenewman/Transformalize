@@ -32,7 +32,7 @@ namespace Transformalize.Transforms {
          }
 
          var input = SingleInput();
-         var lastOperation = LastOperation();
+         var lastOperation = PreviousValueOperation(input);
 
          if (lastOperation != null && lastOperation.ProducesArray) {
             _transform = row => ((string[])row[input]).Length;

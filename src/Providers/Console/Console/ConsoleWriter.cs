@@ -23,7 +23,7 @@ using Transformalize.Contracts;
 
 namespace Transformalize.Providers.Console {
 
-   public class ConsoleWriter : IWriteStream, IWrite {
+   public class ConsoleWriter : IWrite {
       private readonly ISerialize _serializer;
       private readonly OutputContext _context;
 
@@ -55,12 +55,8 @@ namespace Transformalize.Providers.Console {
          }
       }
 
-      public Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) {
-         Write(rows);
-         return Task.CompletedTask;
-      }
 
-      public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+      public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
          if (!string.IsNullOrEmpty(_serializer.Header)) {
             System.Console.Out.WriteLine(_serializer.Header);
          }

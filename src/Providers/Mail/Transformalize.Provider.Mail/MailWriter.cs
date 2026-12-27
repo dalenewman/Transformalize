@@ -30,7 +30,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 namespace Transformalize.Providers.Mail {
-   public class MailWriter : IWriteStream, IWrite {
+   public class MailWriter : IWrite {
       private readonly OutputContext _context;
       private readonly Field[] _fields;
       private readonly bool _run = true;
@@ -125,7 +125,6 @@ namespace Transformalize.Providers.Mail {
       }
 
 
-   public Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) { Write(rows); return Task.CompletedTask; }
 
       /// <summary>Builds one message. Shared by the synchronous and streaming paths.</summary>
       private MimeMessage BuildMessage(IRow row) {
@@ -169,7 +168,7 @@ namespace Transformalize.Providers.Mail {
          return message;
       }
 
-      public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+      public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
 
          if (!_run) {
             return;

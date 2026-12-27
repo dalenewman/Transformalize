@@ -9,7 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 namespace Transformalize.Providers.CsvHelper {
-   public class CsvHelperReader : IReadStream, IRead {
+   public class CsvHelperReader : IRead {
 
       private readonly InputContext _context;
       private readonly IRowFactory _rowFactory;
@@ -25,23 +25,16 @@ namespace Transformalize.Providers.CsvHelper {
          return new CsvHelperStreamReader(_context, new StreamReader(new FileStream(fileInfo.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite), encoding), _rowFactory).Read();
       }
 
-      public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
          var fileInfo = File.FileUtility.Find(_context.Connection.File);
          var encoding = Encoding.GetEncoding(_context.Connection.Encoding);
          using var stream = new FileStream(fileInfo.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 4096, FileOptions.Asynchronous | FileOptions.SequentialScan);
          using var reader = new StreamReader(stream, encoding);
-         await foreach (var row in new CsvHelperStreamReader(_context, reader, _rowFactory).ReadStreamAsync(token).WithCancellation(token).ConfigureAwait(false)) {
+         await foreach (var row in new CsvHelperStreamReader(_context, reader, _rowFactory).ReadAsync(token).WithCancellation(token).ConfigureAwait(false)) {
             yield return row;
          }
       }
 
-      public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-         var fileInfo = File.FileUtility.Find(_context.Connection.File);
-         var encoding = Encoding.GetEncoding(_context.Connection.Encoding);
-         var stream = new FileStream(fileInfo.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 4096, FileOptions.Asynchronous | FileOptions.SequentialScan);
-         var reader = new StreamReader(stream, encoding);
-         return new CsvHelperStreamReader(_context, reader, _rowFactory).ReadAsync(token);
-      }
    }
 }

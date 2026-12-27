@@ -27,7 +27,7 @@ using Transformalize.Contracts;
 
 namespace Transformalize.Providers.Json {
 
-   public class JsonFileReader : IReadStream, IRead {
+   public class JsonFileReader : IRead {
 
       private readonly InputContext _context;
       private readonly IRowFactory _rowFactory;
@@ -44,22 +44,14 @@ namespace Transformalize.Providers.Json {
          }
       }
 
-      public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
          var fileInfo = FileUtility.Find(_context.Connection.File);
          using var stream = new FileStream(fileInfo.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 4096, FileOptions.Asynchronous | FileOptions.SequentialScan);
-         await foreach (var row in new JsonStreamReader(_context, stream, _rowFactory).ReadStreamAsync(token).WithCancellation(token).ConfigureAwait(false)) {
+         await foreach (var row in new JsonStreamReader(_context, stream, _rowFactory).ReadAsync(token).WithCancellation(token).ConfigureAwait(false)) {
             yield return row;
          }
       }
 
-      public async Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-         token.ThrowIfCancellationRequested();
-         var fileInfo = FileUtility.Find(_context.Connection.File);
-         using (var stream = new FileStream(fileInfo.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 4096, FileOptions.Asynchronous | FileOptions.SequentialScan)) {
-            var rows = await new JsonStreamReader(_context, stream, _rowFactory).ReadAsync(token).ConfigureAwait(false);
-            return rows.ToList();
-         }
-      }
    }
 }

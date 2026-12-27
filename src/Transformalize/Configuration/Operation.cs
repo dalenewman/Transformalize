@@ -32,6 +32,9 @@ namespace Transformalize.Configuration {
       public bool ProducesFields { get; private set; }
       public bool ProducesArray { get; set; }
 
+      /// <summary>Indicates that the operation leaves the current field's value unchanged.</summary>
+      public bool PreservesFieldValue { get; set; }
+
       [Cfg(value = "")]
       public string Connection { get; set; }
 

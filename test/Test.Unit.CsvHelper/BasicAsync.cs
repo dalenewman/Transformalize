@@ -21,9 +21,7 @@ namespace Test.Integration.Core {
    public class BasicAsync {
 
       [TestMethod]
-      [DataRow(false)]
-      [DataRow(true)]
-      public async Task ResponseWriterRemainsCallerOwned(bool streaming) {
+      public async Task ResponseWriterRemainsCallerOwned() {
 
          const string xml = @"<add name='csv' mode='init' read-only='true' output='output'>
   <connections>
@@ -52,11 +50,7 @@ namespace Test.Integration.Core {
             var process = outer.Resolve<Process>();
             await using (var inner = new Container(new CsvHelperProviderModule(streamWriter)).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               if (streaming) {
-                  await controller.ExecuteStreamAsync();
-               } else {
-                  await controller.ExecuteAsync();
-               }
+               await controller.ExecuteAsync();
             }
          }
 
@@ -101,7 +95,7 @@ namespace Test.Integration.Core {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new BogusModule(), new CsvHelperProviderModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
                Assert.AreEqual((uint)1000, process.Entities.First().Inserts, "wrote 1000 rows to bogus-test.csv");
             }
          }
@@ -127,7 +121,7 @@ namespace Test.Integration.Core {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new CsvHelperProviderModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
                Assert.AreEqual(1000, process.Entities.First().Hits, "read 1000 rows from bogus-test.csv");
             }
          }
@@ -164,7 +158,7 @@ namespace Test.Integration.Core {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new BogusModule(), new CsvHelperProviderModule()).CreateScope(process, new ConsoleLogger(LogLevel.Info))) {
                var controller = inner.Resolve<IProcessController>();
-               await controller.ExecuteStreamAsync();
+               await controller.ExecuteAsync();
             }
          }
       }
@@ -194,7 +188,7 @@ namespace Test.Integration.Core {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new BogusModule(), new CsvHelperProviderModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               var rows = (await controller.ReadStreamAsync().MaterializeAsync()).ToArray();
+               var rows = (await controller.ReadAsync().MaterializeAsync()).ToArray();
                Assert.AreEqual(20, rows.Length);
                var row = rows[3].ToFriendlyDictionary(process.Entities[0].Fields.ToArray());
                Assert.AreEqual("4", row["Identity"].ToString());
@@ -230,7 +224,7 @@ namespace Test.Integration.Core {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new BogusModule(), new CsvHelperProviderModule()).CreateScope(process, logger)) {
                 var controller = inner.Resolve<IProcessController>();
-                await Assert.ThrowsExactlyAsync<BadDataException>(() => controller.ExecuteStreamAsync());
+                await Assert.ThrowsExactlyAsync<CsvFormatException>(() => controller.ExecuteAsync());
             }
          }
 
@@ -259,7 +253,7 @@ namespace Test.Integration.Core {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new BogusModule(), new CsvHelperProviderModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               var rows = await controller.ReadStreamAsync().MaterializeAsync();
+               var rows = await controller.ReadAsync().MaterializeAsync();
                Assert.AreEqual(3, rows.Count());
             }
          }

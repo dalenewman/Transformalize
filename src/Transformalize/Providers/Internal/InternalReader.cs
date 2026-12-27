@@ -29,7 +29,7 @@ using Transformalize.Transforms;
 
 namespace Transformalize.Providers.Internal {
 
-   public class InternalReader : IReadStream, IRead {
+   public class InternalReader : IRead {
 
       private readonly InputContext _input;
       private readonly IRowFactory _rowFactory;
@@ -75,11 +75,11 @@ namespace Transformalize.Providers.Internal {
          return _transforms.Aggregate(PreRead(), (rows, transform) => transform.Operate(rows));
       }
 
-      public IAsyncEnumerable<IRow> ReadStreamAsync(CancellationToken token = default) {
-         return _transforms.Aggregate(ReadInputStreamAsync(token), (rows, transform) => transform.OperateStreamAsync(rows, token));
+      public IAsyncEnumerable<IRow> ReadAsync(CancellationToken token = default) {
+         return _transforms.Aggregate(ReadInputAsync(token), (rows, transform) => transform.OperateAsync(rows, token));
       }
 
-      private async IAsyncEnumerable<IRow> ReadInputStreamAsync([EnumeratorCancellation] CancellationToken token) {
+      private async IAsyncEnumerable<IRow> ReadInputAsync([EnumeratorCancellation] CancellationToken token) {
          token.ThrowIfCancellationRequested();
          var inputRows = _input.Entity.Rows;
          _input.Entity.Hits = inputRows.Count;
@@ -101,9 +101,6 @@ namespace Transformalize.Providers.Internal {
          await Task.CompletedTask.ConfigureAwait(false);
       }
 
-      public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-         return Task.FromResult(Read());
-      }
 
       public object GetVersion() {
          return null;

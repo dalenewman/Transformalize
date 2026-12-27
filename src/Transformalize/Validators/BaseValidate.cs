@@ -27,7 +27,7 @@ using Transformalize.Extensions;
 
 namespace Transformalize.Validators {
 
-   public abstract class BaseValidate : IValidate, IOperateStream {
+   public abstract class BaseValidate : IValidate {
 
       private Field _singleInput;
       private readonly HashSet<string> _errors = new HashSet<string>();
@@ -98,15 +98,12 @@ namespace Transformalize.Validators {
       /// </summary>
       protected virtual void Initialize() { }
 
-      public virtual IAsyncEnumerable<IRow> OperateStreamAsync(IAsyncEnumerable<IRow> rows,
+      public virtual IAsyncEnumerable<IRow> OperateAsync(IAsyncEnumerable<IRow> rows,
          CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
-         // A derived sequence overload may expand, aggregate, initialize or finalize rows.
-         // Only the unchanged base Select contract is safe to translate to per-row calls.
          var sequenceMethod = GetType().GetMethod(nameof(Operate), new[] { typeof(IEnumerable<IRow>) });
          if (sequenceMethod.DeclaringType != typeof(BaseValidate)) {
-            Context?.Warn($"Streaming fallback: materializing the whole input for {GetType().Name}. It overrides Operate(IEnumerable<IRow>) without a native OperateStreamAsync, so memory is not bounded.");
-            return MaterializeFallbackAsync(rows, token);
+            throw new InvalidOperationException($"{GetType().Name} overrides Operate(IEnumerable<IRow>) and must also implement OperateAsync.");
          }
          // Setup runs eagerly here, at composition time, so ordering matches the synchronous path.
          // A disabled validator is a pass-through and skips setup, which may rely on fields the
@@ -114,15 +111,6 @@ namespace Transformalize.Validators {
          if (!(Run && Context.Field.Validators.Any())) return rows;
          Initialize();
          return StreamAsync(rows, token);
-      }
-
-      private async IAsyncEnumerable<IRow> MaterializeFallbackAsync(IAsyncEnumerable<IRow> rows,
-         [EnumeratorCancellation] CancellationToken token) {
-         var buffered = await rows.MaterializeAsync(token).ConfigureAwait(false);
-         foreach (var row in Operate(buffered)) {
-            token.ThrowIfCancellationRequested();
-            yield return row;
-         }
       }
 
       private async IAsyncEnumerable<IRow> StreamAsync(IAsyncEnumerable<IRow> rows,

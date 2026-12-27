@@ -41,6 +41,7 @@ namespace Transformalize.Transforms {
                 return;
             }
 
+            Context.Operation.PreservesFieldValue = true;
             if (IsMissing(context.Operation.Operator)) {
                 return;
             }
@@ -50,21 +51,26 @@ namespace Transformalize.Transforms {
             }
 
             var input = SingleInput();
+            var type = Received();
 
-            if (input.Type == "byte[]") {
+            if (type == "byte[]") {
                 Error($"The {context.Operation.Method} method doesn't work with byte arrays.");
                 Run = false;
                 return;
             }
 
-            if (input.Type != "string" && !Constants.CanConvert()[input.Type](context.Operation.Value)) {
-                Error($"The {context.Operation.Method} method's value of {context.Operation.Value} can't be converted to a {input.Type} for comparison.");
+            if (!Constants.ConversionMap.TryGetValue(type, out var convert) ||
+                !Constants.CanConvert().TryGetValue(type, out var canConvert) ||
+                !canConvert(context.Operation.Value)) {
+                Error($"The {context.Operation.Method} method's value of {context.Operation.Value} can't be converted to a {type} for comparison.");
                 Run = false;
                 return;
             }
 
-            
-            _filter = GetFunc(input, context.Operation.Operator, SingleInput().Convert(context.Operation.Value));
+            var value = type == input.Type
+                ? input.Convert(context.Operation.Value)
+                : convert(context.Operation.Value);
+            _filter = GetFunc(input, context.Operation.Operator, value);
         }
 
         public override IRow Operate(IRow row) {
@@ -75,15 +81,11 @@ namespace Transformalize.Transforms {
             return _filterType == FilterType.Include ? rows.Where(row => _filter(row)) : rows.Where(row => !_filter(row));
         }
 
-        public override async global::System.Collections.Generic.IAsyncEnumerable<IRow> OperateStreamAsync(
+        public override async global::System.Collections.Generic.IAsyncEnumerable<IRow> OperateAsync(
            global::System.Collections.Generic.IAsyncEnumerable<IRow> rows,
            [global::System.Runtime.CompilerServices.EnumeratorCancellation] global::System.Threading.CancellationToken token = default) {
            token.ThrowIfCancellationRequested();
-           // A further-derived sequence override still needs the conservative adapter.
-           if (GetType().GetMethod(nameof(Operate), new[] { typeof(IEnumerable<IRow>) }).DeclaringType != typeof(FilterTransform)) {
-              await foreach (var row in base.OperateStreamAsync(rows, token).ConfigureAwait(false)) yield return row;
-              yield break;
-           }
+           RequireAsyncSequenceOverride(typeof(FilterTransform));
            var include = _filterType == FilterType.Include;
            await foreach (var row in rows.WithCancellation(token).ConfigureAwait(false)) {
               token.ThrowIfCancellationRequested();

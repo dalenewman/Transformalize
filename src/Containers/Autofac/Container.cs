@@ -193,7 +193,7 @@ namespace Transformalize.Containers.Autofac {
 
                return pipeline;
 
-            }).Named<IPipeline>(entity.Key).Named<IStreamingPipeline>(entity.Key).InstancePerLifetimeScope();
+            }).Named<IPipeline>(entity.Key).InstancePerLifetimeScope();
          }
 
          // process pipeline
@@ -235,7 +235,7 @@ namespace Transformalize.Containers.Autofac {
             }
 
             return pipeline;
-         }).As<IPipeline>().As<IStreamingPipeline>().InstancePerLifetimeScope();
+         }).As<IPipeline>().InstancePerLifetimeScope();
 
          // process controller
          builder.Register(ctx => {
@@ -286,7 +286,7 @@ namespace Transformalize.Containers.Autofac {
             }
 
             return controller;
-         }).As<IProcessController>().As<IStreamingProcessController>().InstancePerLifetimeScope();
+         }).As<IProcessController>().InstancePerLifetimeScope();
 
          var build = builder.Build();
 

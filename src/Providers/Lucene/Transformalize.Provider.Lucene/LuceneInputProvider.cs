@@ -78,6 +78,6 @@ namespace Transformalize.Providers.Lucene {
          throw new NotImplementedException();
       }
       // Metadata-only provider: row reads are supplied by the separately registered entity reader.
-      public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) { return Task.FromResult(Read()); }
+      public IAsyncEnumerable<IRow> ReadAsync(CancellationToken token = default) => throw new NotImplementedException();
    }
 }

@@ -281,10 +281,8 @@ namespace Transformalize.Providers.Elasticsearch {
       }
 
    public Task InitializeAsync(CancellationToken token = default) { Initialize(); return Task.CompletedTask; }
-   public Task<IEnumerable<IRow>> MatchAsync(IEnumerable<IRow> rows, CancellationToken token = default) { return Task.FromResult(Match(rows)); }
-   public Task<IEnumerable<IRow>> ReadKeysAsync(CancellationToken token = default) { return Task.FromResult(ReadKeys()); }
    public Task StartAsync(CancellationToken token = default) { Start(); return Task.CompletedTask; }
-   public Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) { Write(rows); return Task.CompletedTask; }
+   public Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) => throw new NotImplementedException();
 
       private async Task<DynamicResponse> GetAggregationsAsync(CancellationToken token = default) {
 

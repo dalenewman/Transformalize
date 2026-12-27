@@ -31,9 +31,9 @@ namespace Transformalize.Containers.Autofac {
       public static IEnumerable<ITransform> GetTransforms(IComponentContext ctx, IContext context, IEnumerable<Field> fields) {
          var transforms = new List<ITransform>();
 
-         foreach (var f in fields.Where(f => f.Transforms.Any() || f.Validators.Any())) {
-            var field = f;
-            var fieldTransforms = new List<ITransform>();
+         var logger = ctx.Resolve<IPipelineLogger>();
+         foreach (var field in fields) {
+            string lastType = null;
 
             foreach (var t in field.Transforms) {
 
@@ -41,20 +41,23 @@ namespace Transformalize.Containers.Autofac {
                   t.Method = "tostring";
                }
 
-               var transformContext = new PipelineContext(ctx.Resolve<IPipelineLogger>(), context.Process, context.Entity, field, t);
+               t.PreservesFieldValue = false;
+               var transformContext = new PipelineContext(logger, context.Process, context.Entity, field, t);
                if (TryTransform(ctx, transformContext, out var add)) {
-                  fieldTransforms.Add(add);
                   transforms.Add(add);
+                  t.Returns = add.Returns;
+                  if (!t.PreservesFieldValue) {
+                     lastType = t.Returns;
+                  }
+               } else {
+                  t.PreservesFieldValue = true;
                }
             }
 
             // add conversion if necessary
-            if (fieldTransforms.Any()) {
-               var lastType = fieldTransforms.Last().Returns;
-               if (lastType != null && lastType != "object" && field.Type != lastType) {
-                  context.Warn($"The output field {field.Alias} is not setup to receive a {lastType} type. It expects a {field.Type}.  Adding conversion.");
-                  transforms.Add(new ConvertTransform(new PipelineContext(ctx.Resolve<IPipelineLogger>(), context.Process, context.Entity, field, new Operation { Method = "convert" })));
-               }
+            if (lastType != null && lastType != "object" && field.Type != "object" && field.Type != lastType) {
+               context.Warn($"The output field {field.Alias} is not setup to receive a {lastType} type. It expects a {field.Type}.  Adding conversion.");
+               transforms.Add(new ConvertTransform(new PipelineContext(logger, context.Process, context.Entity, field, new Operation { Method = "convert" })));
             }
 
          }

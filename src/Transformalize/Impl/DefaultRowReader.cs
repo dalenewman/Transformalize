@@ -24,7 +24,7 @@ using Transformalize.Contracts;
 
 namespace Transformalize.Impl {
 
-    public class DefaultRowReader : IReadStream, IRead {
+    public class DefaultRowReader : IRead {
 
         private readonly IRowFactory _rowFactory;
         private readonly IContext _context;
@@ -43,7 +43,7 @@ namespace Transformalize.Impl {
         }
 
       /// <summary>Streams rows without a result list. The underlying source API is synchronous.</summary>
-      public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
          using (var rows = Read().GetEnumerator()) {
             while (true) {
@@ -55,8 +55,5 @@ namespace Transformalize.Impl {
          await Task.CompletedTask.ConfigureAwait(false);
       }
 
-        public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-            return Task.FromResult(Read());
-        }
     }
 }

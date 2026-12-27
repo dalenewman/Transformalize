@@ -1,0 +1,49 @@
+<cfg name="SacramentoToElasticsearch" output="elasticsearch">
+  <parameters>
+    <add name="SqlPort" type="int" value="1433" />
+    <add name="SqlPassword" env="TFL_SACRAMENTO_SQL_PASSWORD" />
+    <add name="ElasticPassword" env="TFL_SACRAMENTO_ELASTIC_PASSWORD" />
+  </parameters>
+
+  <connections>
+    <add name="sqlserver-junk" provider="sqlserver" server="localhost" port="@[SqlPort]"
+         database="junk" user="sa" password="@[SqlPassword]" encrypt="true" trust-server-certificate="true" />
+    <add name="elasticsearch" provider="elasticsearch" server="localhost" port="50423"
+         index="sacramento-crime" version="8.12.0" use-ssl="true" user="elastic" password="@[ElasticPassword]"
+         certificate-fingerprint="644361FC288D0737CE8C40C0253ACD0C57F51AC20D368D8D3A1E9CDB900828F9" />
+  </connections>
+
+  <search-types>
+    <add name="full-text" analyzer="standard" />
+  </search-types>
+
+  <entities>
+    <add name="SacramentoCrime" schema="dbo" input="sqlserver-junk" version="TflBatchId">
+      <fields>
+        <add name="Id" type="int" primary-key="true" />
+        <add name="TflBatchId" alias="source_batch_id" type="int" />
+        <add name="cdatetime" type="datetime" />
+        <add name="address" length="64" search-type="full-text" />
+        <add name="district" length="2" />
+        <add name="beat" length="11" />
+        <add name="grid" length="5" />
+        <add name="crimedescr" length="31" search-type="full-text" />
+        <add name="ucr_ncic_code" length="5" />
+        <add name="latitude" type="double" />
+        <add name="longitude" type="double" />
+        <add name="year" type="int" />
+        <add name="month" length="6" />
+        <add name="day" length="10" />
+        <add name="dayofweek" length="12" />
+        <add name="hour" length="2" />
+        <add name="geojson-color" length="64" />
+      </fields>
+      <calculated-fields>
+        <add name="search_text" length="max" search-type="full-text"
+             t="format({Id} {cdatetime:yyyy-MM-dd HH:mm:ss} {address} {district} {beat} {grid} {crimedescr} {ucr_ncic_code} {latitude} {longitude} {year} {month} {day} {dayofweek} {hour} {geojson-color})" />
+        <add name="address_sort" length="64" t="copy(address)" />
+        <add name="search_text_sort" length="max" t="copy(search_text)" />
+      </calculated-fields>
+    </add>
+  </entities>
+</cfg>

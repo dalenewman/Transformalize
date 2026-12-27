@@ -176,7 +176,7 @@ namespace Test.Integration.Core {
             var process = outer.Resolve<Process>();
             using (var inner = new Container(new BogusModule(), new CsvHelperProviderModule()).CreateScope(process, logger)) {
                var controller = inner.Resolve<IProcessController>();
-               Assert.ThrowsExactly<BadDataException>(() => controller.Execute());
+               Assert.ThrowsExactly<CsvFormatException>(() => controller.Execute());
             }
          }
 

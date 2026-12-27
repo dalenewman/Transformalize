@@ -23,7 +23,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 namespace Transformalize.Providers.GeoJson {
-   public class GeoJsonMinimalFileWriter : IWriteStream, IWrite {
+   public class GeoJsonMinimalFileWriter : IWrite {
       private readonly OutputContext _context;
 
       public GeoJsonMinimalFileWriter(OutputContext context) {
@@ -37,18 +37,11 @@ namespace Transformalize.Providers.GeoJson {
          }
       }
 
-      public async Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) {
+
+      public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
          using (var fileStream = new FileStream(_context.Connection.File, FileMode.Create, FileAccess.Write, FileShare.None, 4096, true)) {
             var streamWriter = new GeoJsonMinimalEntityStreamWriter(_context, fileStream);
             await streamWriter.WriteAsync(rows, token).ConfigureAwait(false);
-            await fileStream.FlushAsync(token).ConfigureAwait(false);
-         }
-      }
-
-      public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
-         using (var fileStream = new FileStream(_context.Connection.File, FileMode.Create, FileAccess.Write, FileShare.None, 4096, true)) {
-            var streamWriter = new GeoJsonMinimalEntityStreamWriter(_context, fileStream);
-            await streamWriter.WriteStreamAsync(rows, token).ConfigureAwait(false);
             await fileStream.FlushAsync(token).ConfigureAwait(false);
          }
       }

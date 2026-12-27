@@ -25,7 +25,7 @@ using Transformalize.Configuration;
 using Transformalize.Contracts;
 
 namespace Transformalize.Nulls {
-    public class NullInputProvider : IReadStream, IInputProvider {
+    public class NullInputProvider : IInputProvider {
         public object GetMaxVersion() {
             return null;
         }
@@ -47,7 +47,7 @@ namespace Transformalize.Nulls {
         }
 
       /// <summary>Streams rows without a result list. The underlying source API is synchronous.</summary>
-      public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
          using (var rows = Read().GetEnumerator()) {
             while (true) {
@@ -59,8 +59,5 @@ namespace Transformalize.Nulls {
          await Task.CompletedTask.ConfigureAwait(false);
       }
 
-        public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-            return Task.FromResult(Read());
-        }
     }
 }

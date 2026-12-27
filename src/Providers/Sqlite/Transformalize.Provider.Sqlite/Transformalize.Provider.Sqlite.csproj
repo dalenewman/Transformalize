@@ -3,12 +3,12 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <RootNamespace>Transformalize.Providers.Sqlite</RootNamespace>
     <AssemblyName>Transformalize.Provider.Sqlite</AssemblyName>
-    <Version>1.5.4</Version>
-    <FileVersion>1.5.4</FileVersion>
-    <AssemblyVersion>1.5.4</AssemblyVersion>
+    <Version>2.0.0-preview.1</Version>
+    <FileVersion>2.0.0.0</FileVersion>
+    <AssemblyVersion>2.0.0.0</AssemblyVersion>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.5" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.8" />
     <!--
       SECURITY PIN (2026-06-22): force the patched native SQLite bundle.
       Microsoft.Data.Sqlite 10.0.5 pulls SQLitePCLRaw.bundle_e_sqlite3 2.1.11 transitively,

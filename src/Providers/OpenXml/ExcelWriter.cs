@@ -27,7 +27,7 @@ using Transformalize.Contracts;
 using Transformalize.Extensions;
 
 namespace Transformalize.Providers.OpenXml {
-    public class ExcelWriter : IWriteStream, IWrite {
+    public class ExcelWriter : IWrite {
         private readonly IConnectionContext _context;
 
         private readonly WorkbookDfn _workbook;
@@ -76,18 +76,11 @@ namespace Transformalize.Providers.OpenXml {
             _context.Entity.Inserts = Convert.ToUInt32(count);
         }
 
-        public Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) {
-            Write(rows);
-            return Task.CompletedTask;
-        }
 
         /// <summary>
-        /// Materializes on purpose. SpreadsheetWriter writes the workbook as a unit, so every row
-        /// must be present before anything can be emitted; this is a requirement of the format, not
-        /// of the streaming adapter. Implementing IWriteStream keeps the buffering here, where it is
-        /// attributable, rather than in the generic compatibility adapter.
+        /// Materializes the input because SpreadsheetWriter emits the workbook as a unit.
         /// </summary>
-        public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+        public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
             Write(await rows.MaterializeAsync(token).ConfigureAwait(false));
         }
 

@@ -102,7 +102,7 @@ namespace Transformalize.Providers.Ado {
             }
         }
 
-        public async IAsyncEnumerable<IRow> ReadStreamAsync(IEnumerable<IRow> input, [System.Runtime.CompilerServices.EnumeratorCancellation] System.Threading.CancellationToken token = default) {
+        public async IAsyncEnumerable<IRow> ReadAsync(IEnumerable<IRow> input, [System.Runtime.CompilerServices.EnumeratorCancellation] System.Threading.CancellationToken token = default) {
             token.ThrowIfCancellationRequested();
             using var cn = (System.Data.Common.DbConnection)_cf.GetConnection();
             await cn.OpenAsync(token).ConfigureAwait(false);

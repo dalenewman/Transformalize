@@ -31,7 +31,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 namespace Transformalize.Providers.Ado {
-   public class AdoEntityUpdater : IWrite, IWriteStream {
+   public class AdoEntityUpdater : IWrite {
 
       private readonly OutputContext _output;
       private readonly IConnectionFactory _cf;
@@ -83,44 +83,11 @@ namespace Transformalize.Providers.Ado {
       }
 
 
-   public async Task WriteAsync(IEnumerable<IRow> rows, CancellationToken token = default) {
-         await InternalWriteAsync(_minDates != null ? _minDates.Operate(rows) : rows, token).ConfigureAwait(false);
-      }
 
-      private async Task InternalWriteAsync(IEnumerable<IRow> rows, CancellationToken token) {
-         _output.Entity.UpdateCommand = _output.SqlUpdateOutput(_cf);
-         var updateFields = _output.GetUpdateFields().ToArray();
-         var count = (uint)0;
-         using (var cn = _cf.GetConnection()) {
-            await ((DbConnection)cn).OpenAsync(token).ConfigureAwait(false);
-            _output.Debug(() => "begin transaction");
-            var trans = cn.BeginTransaction();
-            try {
-               foreach (var batch in rows.Partition(_output.Entity.UpdateSize)) {
-                  var batchCount = Convert.ToUInt32(await cn.ExecuteAsync(
-                      _output.Entity.UpdateCommand,
-                      batch.Select(r => r.ToExpandoObject(updateFields)),
-                      trans,
-                      0,
-                      CommandType.Text
-                  ).ConfigureAwait(false));
-                  count += batchCount;
-               }
-               _output.Debug(() => "commit transaction");
-               trans.Commit();
-               _output.Entity.Updates += count;
-               _output.Info("{0} to {1}", count, _output.Connection.Name);
-            } catch (Exception ex) {
-               _output.Error(ex.Message);
-               _output.Warn("rollback transaction");
-               trans.Rollback();
-            }
-         }
-      }
 
-      public async Task WriteStreamAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
+      public async Task WriteAsync(IAsyncEnumerable<IRow> rows, CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
-         if (_minDates != null) rows = _minDates.OperateStreamAsync(rows, token);
+         if (_minDates != null) rows = _minDates.OperateAsync(rows, token);
          _output.Entity.UpdateCommand = _output.SqlUpdateOutput(_cf);
          var updateFields = _output.GetUpdateFields().ToArray();
          var count = (uint)0;
@@ -129,7 +96,7 @@ namespace Transformalize.Providers.Ado {
             _output.Debug(() => "begin transaction");
             using var trans = cn.BeginTransaction();
             try {
-               await foreach (var batch in rows.PartitionStreamAsync(_output.Entity.UpdateSize, token).ConfigureAwait(false)) {
+               await foreach (var batch in rows.PartitionAsync(_output.Entity.UpdateSize, token).ConfigureAwait(false)) {
                   var batchCount = Convert.ToUInt32(await cn.ExecuteAsync(
                       new CommandDefinition(_output.Entity.UpdateCommand,
                          batch.Select(r => r.ToExpandoObject(updateFields)), trans,

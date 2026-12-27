@@ -88,15 +88,11 @@ namespace Transformalize.Transforms.Ado {
             }
         }
 
-        public override async global::System.Collections.Generic.IAsyncEnumerable<IRow> OperateStreamAsync(
+        public override async global::System.Collections.Generic.IAsyncEnumerable<IRow> OperateAsync(
            global::System.Collections.Generic.IAsyncEnumerable<IRow> rows,
            [global::System.Runtime.CompilerServices.EnumeratorCancellation] global::System.Threading.CancellationToken token = default) {
            token.ThrowIfCancellationRequested();
-           // A further-derived sequence override still needs the conservative adapter.
-           if (GetType().GetMethod(nameof(Operate), new[] { typeof(IEnumerable<IRow>) }).DeclaringType != typeof(AdoRunTransform)) {
-              await foreach (var row in base.OperateStreamAsync(rows, token).ConfigureAwait(false)) yield return row;
-              yield break;
-           }
+           RequireAsyncSequenceOverride(typeof(AdoRunTransform));
            // The connection stays open for the whole enumeration and is disposed when it ends or the
            // consumer stops early.
            using (_cn) {

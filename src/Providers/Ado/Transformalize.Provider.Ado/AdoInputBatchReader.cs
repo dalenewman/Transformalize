@@ -37,7 +37,7 @@ namespace Transformalize.Providers.Ado {
     /// you can also set no-lock on the entity to reduce blocking, but at the risk of 
     /// reading un-commited data.
     /// </summary>
-    public class AdoInputBatchReader : IReadStream, IRead {
+    public class AdoInputBatchReader : IRead {
         private readonly InputContext _input;
         private readonly IRead _reader;
         private readonly IConnectionFactory _cf;
@@ -65,10 +65,10 @@ namespace Transformalize.Providers.Ado {
         }
 
 
-      public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
-         await foreach (var batch in _reader.ReadStreamAsync(token).PartitionStreamAsync(_input.Entity.ReadSize, token).ConfigureAwait(false)) {
-            await foreach (var row in _fieldsReader.ReadStreamAsync(batch, token).WithCancellation(token).ConfigureAwait(false)) {
+         await foreach (var batch in _reader.ReadAsync(token).PartitionAsync(_input.Entity.ReadSize, token).ConfigureAwait(false)) {
+            await foreach (var row in _fieldsReader.ReadAsync(batch, token).WithCancellation(token).ConfigureAwait(false)) {
                ++_rowCount;
                yield return row;
             }
@@ -77,19 +77,5 @@ namespace Transformalize.Providers.Ado {
       }
 
 
-    public async Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-            var results = new List<IRow>();
-            using (var cn = (DbConnection)_cf.GetConnection()) {
-                await cn.OpenAsync(token).ConfigureAwait(false);
-                foreach (var batch in _reader.Read().Partition(_input.Entity.ReadSize)) {
-                    foreach (var row in _fieldsReader.Read(batch)) {
-                        _rowCount++;
-                        results.Add(row);
-                    }
-                }
-            }
-            _input.Info("{0} from {1}", _rowCount, _input.Connection.Name);
-            return results;
-        }
     }
 }

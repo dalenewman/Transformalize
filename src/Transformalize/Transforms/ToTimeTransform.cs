@@ -74,7 +74,7 @@ namespace Transformalize.Transforms {
       }
 
       public override IRow Operate(IRow row) {
-         var value = _input.Type == "double" ? (double)row[_input] : Convert.ToDouble(row[_input]);
+         var value = Convert.ToDouble(row[_input]);
          row[Context.Field] = _transform(value);
          return row;
       }

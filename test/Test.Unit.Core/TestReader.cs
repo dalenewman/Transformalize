@@ -18,7 +18,7 @@
 using System.Collections.Generic;
 using Transformalize.Contracts;
 using System.Threading;
-using System.Threading.Tasks;
+using Transformalize.Extensions;
 
 namespace Tests {
     public class TestReader : IRead {
@@ -32,6 +32,6 @@ namespace Tests {
             return Data;
         }
 
-    public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) { return Task.FromResult(Read()); }
+        public IAsyncEnumerable<IRow> ReadAsync(CancellationToken token = default) => Data.AsAsyncEnumerable(token);
     }
 }

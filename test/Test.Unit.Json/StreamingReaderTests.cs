@@ -21,7 +21,7 @@ public class StreamingReaderTests {
       using var source = new ObservedStream(Encoding.UTF8.GetBytes(text));
       IRead reader = lines ? new JsonLinesStreamReader(context, source, factory) : new JsonStreamReader(context, source, factory);
       using var cancellation = new CancellationTokenSource();
-      await using (var iterator = reader.ReadStreamAsync().GetAsyncEnumerator(cancellation.Token)) {
+      await using (var iterator = reader.ReadAsync().GetAsyncEnumerator(cancellation.Token)) {
          Assert.AreEqual(0, source.BytesRead);
          Assert.IsTrue(await iterator.MoveNextAsync());
          Assert.AreEqual("row 0", iterator.Current[context.InputFields.Single(f => f.Name == "Value")]);
@@ -49,7 +49,7 @@ public class StreamingReaderTests {
       using var source = new MemoryStream(bytes);
       IRead reader = lines ? new JsonLinesStreamReader(context, source, factory) : new JsonStreamReader(context, source, factory);
       var expected = reader.Read().Single();
-      var actual = (await reader.ReadStreamAsync().MaterializeAsync()).Single();
+      var actual = (await reader.ReadAsync().MaterializeAsync()).Single();
       foreach (var field in context.InputFields.Where(f => !f.System)) Assert.AreEqual(expected[field], actual[field]);
       Assert.AreEqual("café 😀", actual[context.InputFields.Single(f => f.Name == "Value")]);
    }
@@ -64,7 +64,7 @@ public class StreamingReaderTests {
       var text = lines ? string.Join("\n", records) + "\n{broken" : "[" + string.Join(",", records) + ",{broken]";
       using var source = new ObservedStream(Encoding.UTF8.GetBytes(text));
       IRead reader = lines ? new JsonLinesStreamReader(context, source, factory) : new JsonStreamReader(context, source, factory);
-      await using var iterator = reader.ReadStreamAsync().GetAsyncEnumerator();
+      await using var iterator = reader.ReadAsync().GetAsyncEnumerator();
       Assert.IsTrue(await iterator.MoveNextAsync());
       await Assert.ThrowsAsync<JsonException>(async () => { while (await iterator.MoveNextAsync()) { } });
       Assert.IsFalse(source.Disposed);

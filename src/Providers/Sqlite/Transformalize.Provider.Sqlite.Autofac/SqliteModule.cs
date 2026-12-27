@@ -18,8 +18,10 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Autofac;
+using Microsoft.Data.Sqlite;
 using Transformalize.Configuration;
 using Transformalize.Containers.Autofac;
 using Transformalize.Context;
@@ -44,6 +46,7 @@ namespace Transformalize.Providers.Sqlite.Autofac {
          }
 
          var process = (Process)builder.Properties["Process"];
+         var outputConnection = process.GetOutputConnection();
 
          // connections
          foreach (var connection in process.Connections.Where(c => c.Provider == Sqlite)) {
@@ -71,14 +74,11 @@ namespace Transformalize.Providers.Sqlite.Autofac {
 
                var input = ctx.ResolveNamed<InputContext>(entity.Key);
                var rowFactory = ctx.ResolveNamed<IRowFactory>(entity.Key, new NamedParameter("capacity", input.RowCapacity));
-               var dataReader = new AdoInputReader(
-                   input,
-                   input.InputFields,
-                   ctx.ResolveNamed<IConnectionFactory>(input.Connection.Key),
-                   rowFactory
-               );
-
-               return dataReader;
+               var factory = ctx.ResolveNamed<IConnectionFactory>(input.Connection.Key);
+               // SQLite's rollback journal requires the input reader to close before a write can commit.
+               var bufferAsync = !input.Connection.Buffer && outputConnection.Provider == Sqlite &&
+                  MayShareDatabase(factory, ctx.ResolveNamed<IConnectionFactory>(outputConnection.Key));
+               return new AdoInputReader(input, input.InputFields, factory, rowFactory, bufferAsync);
 
             }).Named<IRead>(entity.Key);
 
@@ -91,7 +91,7 @@ namespace Transformalize.Providers.Sqlite.Autofac {
          }
 
          // entity output
-         if (process.GetOutputConnection().Provider == Sqlite) {
+         if (outputConnection.Provider == Sqlite) {
 
             var calc = process.ToCalculatedFieldsProcess();
 
@@ -206,14 +206,12 @@ namespace Transformalize.Providers.Sqlite.Autofac {
                      var rowCapacity = context.Entity.GetPrimaryKey().Count();
                      var rowFactory = new RowFactory(rowCapacity, false, true);
 
-                     var outputConnection = process.GetOutputConnection();
                      var ocf = ctx.ResolveNamed<IConnectionFactory>(outputConnection.Key);
                      return new AdoReader(context, entity.GetPrimaryKey(), ocf, rowFactory, ReadFrom.Output);
 
                   })).Named<IReadOutputKeysAndHashCodes>(entity.Key);
 
                   builder.Register((ctx) => {
-                     var outputConnection = process.GetOutputConnection();
                      var outputContext = ctx.ResolveNamed<OutputContext>(entity.Key);
 
                      var ocf = ctx.ResolveNamed<IConnectionFactory>(outputConnection.Key);
@@ -242,6 +240,24 @@ namespace Transformalize.Providers.Sqlite.Autofac {
                }
             }
          }
+      }
+
+      private static bool MayShareDatabase(IConnectionFactory input, IConnectionFactory output) {
+         var source = new SqliteConnectionStringBuilder(input.GetConnectionString(Constants.ApplicationName)).DataSource;
+         var destination = new SqliteConnectionStringBuilder(output.GetConnectionString()).DataSource;
+         if (source == ":memory:" || destination == ":memory:" || source.Length == 0 || destination.Length == 0) {
+            return false;
+         }
+
+         // SQLite can resolve URI and DataDirectory aliases to the same database as a plain path.
+         if (UsesDatabaseAlias(source) || UsesDatabaseAlias(destination)) return true;
+
+         return string.Equals(Path.GetFullPath(source), Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase);
+      }
+
+      private static bool UsesDatabaseAlias(string dataSource) {
+         return dataSource.StartsWith("file:", StringComparison.Ordinal) ||
+            dataSource.StartsWith("|DataDirectory|", StringComparison.OrdinalIgnoreCase);
       }
    }
 }

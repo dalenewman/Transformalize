@@ -30,7 +30,7 @@ using Transformalize.Contracts;
 
 namespace Transformalize.Providers.File {
 
-   public class FileReader : IReadStream, IRead {
+   public class FileReader : IRead {
 
       private readonly InputContext _context;
       private readonly IRowFactory _rowFactory;
@@ -140,7 +140,7 @@ namespace Transformalize.Providers.File {
          }
       }
 
-      public async IAsyncEnumerable<IRow> ReadStreamAsync([EnumeratorCancellation] CancellationToken token = default) {
+      public async IAsyncEnumerable<IRow> ReadAsync([EnumeratorCancellation] CancellationToken token = default) {
          token.ThrowIfCancellationRequested();
          var encoding = Encoding.GetEncoding(_context.Connection.Encoding);
          var lineNo = 0;
@@ -157,7 +157,7 @@ namespace Transformalize.Providers.File {
                var regex = new Regex(_context.Connection.LinePattern, RegexOptions.Compiled);
                var prevLine = string.Empty;
 
-               await foreach (var line in ReadLinesStreamAsync(_fileInfo.FullName, encoding, token).ConfigureAwait(false)) {
+               await foreach (var line in ReadLinesAsync(_fileInfo.FullName, encoding, token).ConfigureAwait(false)) {
                   ++lineNo;
 
                   if (_linesToKeep.Contains(lineNo)) {
@@ -204,7 +204,7 @@ namespace Transformalize.Providers.File {
                }
 
             } else {
-               await foreach (var line in ReadLinesStreamAsync(_fileInfo.FullName, encoding, token).ConfigureAwait(false)) {
+               await foreach (var line in ReadLinesAsync(_fileInfo.FullName, encoding, token).ConfigureAwait(false)) {
 
                   ++lineNo;
 
@@ -223,7 +223,7 @@ namespace Transformalize.Providers.File {
          }
       }
 
-      private static async IAsyncEnumerable<string> ReadLinesStreamAsync(string path, Encoding encoding, [EnumeratorCancellation] CancellationToken token) {
+      private static async IAsyncEnumerable<string> ReadLinesAsync(string path, Encoding encoding, [EnumeratorCancellation] CancellationToken token) {
          using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 4096, FileOptions.Asynchronous | FileOptions.SequentialScan);
          using var reader = new StreamReader(stream, encoding);
          while (true) {
@@ -235,8 +235,5 @@ namespace Transformalize.Providers.File {
          }
       }
 
-      public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-         return Task.FromResult(Read());
-      }
    }
 }

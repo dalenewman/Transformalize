@@ -25,7 +25,7 @@ using Transformalize.Contracts;
 
 namespace Transformalize.Providers.Internal {
 
-   public class InternalKeysReader : IReadStream, IReadInputKeysAndHashCodes {
+   public class InternalKeysReader : IReadInputKeysAndHashCodes {
       private readonly IRead _internalReader;
       public InternalKeysReader(IRead internalReader) {
          _internalReader = internalReader;
@@ -34,13 +34,10 @@ namespace Transformalize.Providers.Internal {
          return _internalReader.Read();
       }
 
-      public IAsyncEnumerable<IRow> ReadStreamAsync(CancellationToken token = default) {
-         return _internalReader.ReadStreamAsync(token);
+      public IAsyncEnumerable<IRow> ReadAsync(CancellationToken token = default) {
+         return _internalReader.ReadAsync(token);
       }
 
-      public Task<IEnumerable<IRow>> ReadAsync(CancellationToken token = default) {
-         return Task.FromResult(Read());
-      }
    }
 
 
